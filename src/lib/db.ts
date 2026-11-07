@@ -1,7 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
+import { refreshBestEfforts } from './efforts';
 import { DEFAULT_PROFILE, type Profile } from './profile';
+import { backfillSleep } from './sleepstore';
 
 export type DB = Database.Database;
 
@@ -48,6 +50,8 @@ let shared: DB | undefined;
 export function db(): DB {
   if (!shared) {
     shared = openDb(path.join(process.cwd(), 'data', 'training.db'));
+    refreshBestEfforts(shared, getProfile(shared).maxHr); // Backfills runs synced before best efforts existed.
+    backfillSleep(shared);
   }
   return shared;
 }
