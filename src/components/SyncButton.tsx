@@ -1,0 +1,34 @@
+'use client';
+import { useRouter } from 'next/navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+const ONE_HOUR = 3600000;
+
+export function SyncButton({ connected, lastSync }: { connected: boolean; lastSync: string | null }) {
+  const router = useRouter();
+  const [state, setState] = useState<'idle' | 'running' | 'reconnect' | 'error'>('idle');
+  const started = useRef(false);
+
+  const sync = useCallback(async () => {
+    setState('running');
+    const res = await fetch('/api/sync', { method: 'POST' }).catch(() => null);
+    if (res?.status === 401) return setState('reconnect');
+    if (!res?.ok && res?.status !== 409) return setState('error');
+    setState('idle');
+    router.refresh();
+  }, [router]);
+
+  useEffect(() => {
+    if (started.current || !connected) return;
+    started.current = true;
+    if (!lastSync || Date.now() - Date.parse(lastSync) > ONE_HOUR) void sync();
+  }, [connected, lastSync, sync]);
+
+  if (!connected || state === 'reconnect') return <a className="sync" href="/api/auth/start">Connect Google</a>;
+  return (
+    <div className="syncwrap">
+      {state === 'error' && <span role="alert">Sync failed</span>}
+      <button className="sync" disabled={state === 'running'} onClick={sync}>{state === 'running' ? 'Syncing…' : 'Sync'}</button>
+    </div>
+  );
+}
