@@ -1,0 +1,31 @@
+'use server';
+import { revalidatePath } from 'next/cache';
+import { todayLocal } from '@/lib/dates';
+import { db } from '@/lib/db';
+import { PLAN_KINDS, setOverride } from '@/lib/plan';
+import { KIND_NAMES } from '@/lib/profile';
+import type { PlanKind } from '@/lib/types';
+
+// Server actions are plain POST endpoints, so every field is validated here. proxy.ts limits callers to localhost.
+export type FormState = { ok: boolean; errors: string[] };
+
+export async function savePlanDay(_: FormState, form: FormData): Promise<FormState> {
+  const date = String(form.get('date') ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date < todayLocal()) return { ok: false, errors: ['Only today and later days can be changed.'] };
+  if (form.get('intent') === 'reset') {
+    setOverride(db(), date, null);
+  } else {
+    const kind = String(form.get('kind')) as PlanKind;
+    const km = kind === 'rest' ? 0 : Number(form.get('km'));
+    const label = String(form.get('label') ?? '').trim().slice(0, 60);
+    const errors = [
+      !PLAN_KINDS.includes(kind) && 'Pick a session type.',
+      (!Number.isFinite(km) || km < 0 || km > 60) && 'Distance must be between 0 and 60 km.',
+      kind !== 'rest' && km === 0 && 'A run needs a distance.',
+    ].filter((e): e is string => Boolean(e));
+    if (errors.length) return { ok: false, errors };
+    setOverride(db(), date, { kind, km, label: label || KIND_NAMES[kind] });
+  }
+  revalidatePath('/', 'layout');
+  return { ok: true, errors: [] };
+}
