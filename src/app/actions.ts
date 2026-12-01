@@ -1,13 +1,23 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { todayLocal } from '@/lib/dates';
-import { db } from '@/lib/db';
+import { db, saveProfile } from '@/lib/db';
+import { refreshBestEfforts } from '@/lib/efforts';
 import { PLAN_KINDS, setOverride } from '@/lib/plan';
-import { KIND_NAMES } from '@/lib/profile';
+import { KIND_NAMES, profileFromForm } from '@/lib/profile';
 import type { PlanKind } from '@/lib/types';
 
 // Server actions are plain POST endpoints, so every field is validated here. proxy.ts limits callers to localhost.
 export type FormState = { ok: boolean; errors: string[] };
+
+export async function saveSettings(_: FormState, form: FormData): Promise<FormState> {
+  const { profile, errors } = profileFromForm(form, todayLocal());
+  if (errors.length) return { ok: false, errors };
+  saveProfile(db(), profile);
+  refreshBestEfforts(db(), profile.maxHr); // The GPS-noise check in best efforts depends on max heart rate.
+  revalidatePath('/', 'layout');
+  return { ok: true, errors: [] };
+}
 
 export async function savePlanDay(_: FormState, form: FormData): Promise<FormState> {
   const date = String(form.get('date') ?? '');
