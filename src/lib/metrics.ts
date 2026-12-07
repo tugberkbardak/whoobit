@@ -1,4 +1,5 @@
 import { addDays } from './dates';
+import { plannedGymLoad } from './gym';
 import { buildTimeline } from './parse';
 import type { Activity, HrSample, RoutePoint, AdjustedSession, DayLog, FitnessPoint, PlanSession } from './types';
 
@@ -66,7 +67,7 @@ export function adjustSession(session: PlanSession, recovery: number | null, sle
   if (hard && ((recovery != null && recovery < 34) || (sleepMinutes != null && sleepMinutes < 360))) {
     const km = session.kind === 'long' ? Math.round(session.km * 0.6) : Math.min(session.km, 5);
     const why = recovery != null && recovery < 34 ? 'Recovery is low' : 'You slept under 6 hours';
-    return { ...base, kind: 'easy', label: 'Easy run', km, expectedLoad: Math.round(km * loadPerKm) + (session.gym ? gymLoad : 0), detail: '', changed: true, reason: `${why}, so hard work becomes easy running.` };
+    return { ...base, kind: 'easy', label: 'Easy run', km, expectedLoad: Math.round(km * loadPerKm) + plannedGymLoad(gymLoad, session.gym), detail: '', changed: true, reason: `${why}, so hard work becomes easy running.` };
   }
   if (hard && ((recovery != null && recovery < 50) || (sleepMinutes != null && sleepMinutes < 390))) {
     const km = Math.round(session.km * 0.8);

@@ -80,7 +80,7 @@ describe('adaptPlan', () => {
   ];
 
   it('shows what was done and trims only the next run after going over plan', () => {
-    const out = adaptPlan(plan, '2026-11-08', { '2026-11-08': { km: 15, load: 205, workouts: 'Run, Strength training' } }, 80, 470);
+    const out = adaptPlan(plan, '2026-11-08', { '2026-11-08': { km: 15, load: 205, workouts: 'Run, Strength training', gymMin: 50, gym: 'Upper' } }, 80, 470);
     expect(out[1]).toMatchObject({ past: true, actual: { km: 15 }, reason: 'Done 15.0 km of 14 km planned.' });
     expect(out[2]).toMatchObject({ km: 5, changed: true });
     expect(out[3]).toMatchObject({ km: 16, changed: false });

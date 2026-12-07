@@ -50,7 +50,7 @@ export default function TrainingPage() {
   return (
     <section>
       <div className="top"><div><span className="sub">Last 12 months</span><h1>Training</h1></div></div>
-      <div className="card"><h2 className="caps"><span>Every day</span><span>Active zone minutes</span></h2><Svg html={heatmap(days)} /></div>
+      <div className="card"><h2 className="caps"><span>Every day</span><span>Training load</span></h2><Svg html={heatmap(days)} /></div>
       <div className="card stack">
         <h2 className="caps"><span>Heart rate zones</span><span>Workout minutes per week, last 12 weeks</span></h2>
         <div className="grid g53" style={{ alignItems: 'center' }}>

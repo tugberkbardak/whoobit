@@ -1,5 +1,6 @@
 import { pace } from './charts';
 import { addDays } from './dates';
+import { plannedGymLoad } from './gym';
 import { weekStart } from './metrics';
 import { isLegs, weekday, type Profile } from './profile';
 import type { Phase, PlanKind, PlanSession } from './types';
@@ -183,7 +184,7 @@ export function buildPlan(input: PlanInput): PlanSession[] {
       if (o) s = { kind: o.kind, label: o.label, km: o.km, detail: s.kind === o.kind ? s.detail : '', overridden: true };
       out.push({
         date, gym, ...s, phase: w.phase, buildKm: Math.round(w.build * 10) / 10, weekKm: Math.round(w.volume * 10) / 10,
-        expectedLoad: Math.round(s.km * input.loadPerKm * LOAD_FACTOR[s.kind]) + (gym ? input.gymLoad : 0),
+        expectedLoad: Math.round(s.km * input.loadPerKm * LOAD_FACTOR[s.kind]) + plannedGymLoad(input.gymLoad, gym),
       });
     }
   }

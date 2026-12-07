@@ -1,5 +1,6 @@
 import { addDays } from './dates';
 import type { DB } from './db';
+import { GYM_SQL, gymLoad, labelSessions } from './gym';
 import { recoveryScore } from './metrics';
 import type { Activity, DayLog, DayView, HrSample, RoutePoint, SleepNight } from './types';
 
@@ -34,9 +35,29 @@ export function dayViews(d: DB, count: number, today: string): DayView[] {
   });
 }
 
+export type GymSession = { id: string; date: string; startUtc: string; minutes: number; azm: number; avgHr: number | null; calories: number | null; label: string; auto: boolean; load: number };
+
+// Every gym session since a date, oldest first, with its label and duration-based load (see gym.ts).
+export function gymSessions(d: DB, since = ''): GymSession[] {
+  const rows = d.prepare(`SELECT id, local_date date, start_utc startUtc, active_sec / 60.0 minutes, azm, avg_hr avgHr, calories FROM activities
+    WHERE duplicate = 0 AND type IN (${GYM_SQL}) AND local_date >= ? ORDER BY start_utc`).all(since) as Omit<GymSession, 'label' | 'auto' | 'load'>[];
+  const planned = d.prepare('SELECT date, gym FROM plan_history WHERE gym IS NOT NULL AND date >= ?').all(since && addDays(since, -2)) as { date: string; gym: string }[];
+  const manual = d.prepare('SELECT activity_id id, label FROM gym_labels').all() as { id: string; label: string }[];
+  return labelSessions(rows, Object.fromEntries(planned.map((p) => [p.date, p.gym])), Object.fromEntries(manual.map((m) => [m.id, m.label])))
+    .map((s) => ({ ...s, load: gymLoad(s.minutes, s.azm, s.label) }));
+}
+
+export function setGymLabel(d: DB, id: string, label: string | null): void {
+  if (label) d.prepare('INSERT OR REPLACE INTO gym_labels VALUES (?, ?)').run(id, label);
+  else d.prepare('DELETE FROM gym_labels WHERE activity_id = ?').run(id);
+}
+
+// Training load per day: active zone minutes, except gym sessions, which count by duration.
 export function dailyLoad(d: DB): Record<string, number> {
-  const rows = d.prepare('SELECT local_date date, SUM(azm) load FROM activities WHERE duplicate = 0 GROUP BY local_date').all() as { date: string; load: number }[];
-  return Object.fromEntries(rows.map((r) => [r.date, r.load]));
+  const rows = d.prepare(`SELECT local_date date, SUM(azm) load FROM activities WHERE duplicate = 0 AND type NOT IN (${GYM_SQL}) GROUP BY local_date`).all() as { date: string; load: number }[];
+  const out: Record<string, number> = Object.fromEntries(rows.map((r) => [r.date, r.load]));
+  gymSessions(d).forEach((g) => { out[g.date] = (out[g.date] ?? 0) + g.load; });
+  return out;
 }
 
 export function dailyWorkouts(d: DB): Record<string, string> {
@@ -46,9 +67,17 @@ export function dailyWorkouts(d: DB): Record<string, string> {
 
 // Walks are left out so the plan compares like for like.
 export function dailyLog(d: DB, since: string): Record<string, DayLog> {
-  const rows = d.prepare(`SELECT local_date date, SUM(CASE WHEN type = 'RUNNING' THEN km ELSE 0 END) km, SUM(azm) load,
-    GROUP_CONCAT(DISTINCT name) workouts FROM activities WHERE duplicate = 0 AND type != 'WALKING' AND local_date >= ? GROUP BY local_date`).all(since) as (DayLog & { date: string })[];
-  return Object.fromEntries(rows.map(({ date, ...r }) => [date, { ...r, workouts: r.workouts.replaceAll(',', ', ') }]));
+  const rows = d.prepare(`SELECT local_date date, SUM(CASE WHEN type = 'RUNNING' THEN km ELSE 0 END) km, SUM(CASE WHEN type IN (${GYM_SQL}) THEN 0 ELSE azm END) load,
+    GROUP_CONCAT(DISTINCT name) workouts FROM activities WHERE duplicate = 0 AND type != 'WALKING' AND local_date >= ? GROUP BY local_date`).all(since) as { date: string; km: number; load: number; workouts: string }[];
+  const out: Record<string, DayLog> = Object.fromEntries(rows.map(({ date, ...r }) => [date, { ...r, workouts: r.workouts.replaceAll(',', ', '), gymMin: 0, gym: null }]));
+  gymSessions(d, since).forEach((g) => {
+    const day = out[g.date];
+    if (!day) return;
+    day.load += g.load;
+    day.gymMin += Math.round(g.minutes);
+    day.gym = day.gym && day.gym !== g.label ? `${day.gym} + ${g.label}` : g.label;
+  });
+  return out;
 }
 
 export function workoutSamples(d: DB, since: string): { date: string; samples: HrSample[] }[] {

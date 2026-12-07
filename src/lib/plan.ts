@@ -1,7 +1,9 @@
 import { addDays } from './dates';
 import { getProfile, type DB } from './db';
+import { gymLoad } from './gym';
 import { adjustSession, weekStart } from './metrics';
 import { buildPlan, type Override } from './planner';
+import { gymSessions } from './queries';
 import type { PlanKind, PlanSession } from './types';
 import { predictTime, riegel, trainingPaces, vdot } from './vdot';
 
@@ -43,8 +45,9 @@ export function finishRange(effort: { meters: number; sec: number; vdot: number 
 function loadRates(d: DB, today: string) {
   const since = addDays(today, -90);
   const run = d.prepare("SELECT SUM(azm) * 1.0 / SUM(km) v FROM activities WHERE duplicate = 0 AND type = 'RUNNING' AND km > 1 AND local_date >= ?").get(since) as { v: number | null };
-  const gym = d.prepare("SELECT AVG(azm) v FROM activities WHERE duplicate = 0 AND type IN ('STRENGTH_TRAINING', 'WEIGHTS', 'WORKOUT') AND local_date >= ?").get(since) as { v: number | null };
-  return { loadPerKm: run.v ?? 10, gymLoad: Math.round(gym.v ?? 20) };
+  const gym = gymSessions(d, since);
+  // A usual non-leg session's load; plannedGymLoad scales it for leg day.
+  return { loadPerKm: run.v ?? 10, gymLoad: gymLoad(gym.length ? gym.reduce((a, g) => a + g.minutes, 0) / gym.length : 60, 0, null) };
 }
 
 // Everything the plan pages need. Also stores today's and every future planned session, so each past day keeps the

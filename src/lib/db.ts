@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS plan_history (date TEXT PRIMARY KEY, kind TEXT NOT NU
 CREATE TABLE IF NOT EXISTS plan_overrides (date TEXT PRIMARY KEY, kind TEXT NOT NULL, label TEXT NOT NULL, km REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS best_efforts (activity_id TEXT NOT NULL, distance_m INTEGER NOT NULL, sec REAL NOT NULL, start_m REAL NOT NULL, PRIMARY KEY (activity_id, distance_m));
 CREATE TABLE IF NOT EXISTS sleep_hr_checked (date TEXT PRIMARY KEY);
+CREATE TABLE IF NOT EXISTS gym_labels (activity_id TEXT PRIMARY KEY, label TEXT NOT NULL);
 `;
 
 export function openDb(file: string): DB {

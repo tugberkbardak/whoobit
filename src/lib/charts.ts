@@ -205,7 +205,7 @@ export function heatmap(days: { date: string; azm: number; workouts?: string }[]
     const x = 26 + c * (size + gap); const y = 16 + r * (size + gap);
     const m = fmtDate(d.date, { month: 'short' });
     if (m !== month && r < 3) { s += `<text x="${x}" y="9" style="font-size:9px">${m}</text>`; month = m; }
-    s += `<rect class="heat" x="${x}" y="${y}" width="${size}" height="${size}" rx="3.5" fill="${color(d.azm)}" data-tip="${esc(tipText(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' }), `${d.azm} active zone minutes`, d.workouts))}"/>`;
+    s += `<rect class="heat" x="${x}" y="${y}" width="${size}" height="${size}" rx="3.5" fill="${color(d.azm)}" data-tip="${esc(tipText(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' }), `Training load ${d.azm}`, d.workouts))}"/>`;
   });
   return `${s}</svg>`;
 }
