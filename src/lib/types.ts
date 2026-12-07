@@ -36,5 +36,6 @@ export type PlanSession = {
   detail?: string; phase?: Phase | ''; buildKm?: number | null; weekKm?: number; overridden?: boolean;
 };
 export type DayLog = { km: number; load: number; workouts: string; gymMin: number; gym: string | null };
-export type AdjustedSession = PlanSession & { changed: boolean; reason: string; actual: DayLog | null; past: boolean };
+export type GymDone = { label: string; min: number };
+export type AdjustedSession = PlanSession & { changed: boolean; reason: string; actual: DayLog | null; past: boolean; gymDone: GymDone | null };
 export type FitnessPoint = { date: string; ctl: number; atl: number; form: number; future: boolean };

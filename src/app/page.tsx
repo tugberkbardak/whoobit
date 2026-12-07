@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { PlanDay } from '@/components/PlanDay';
 import { Svg } from '@/components/Svg';
-import { bandColor, dur, line, PHASE_COLORS, PHASE_NAMES, ring, roadChart, tipText } from '@/lib/charts';
+import { bandColor, dur, hm, line, PHASE_COLORS, PHASE_NAMES, ring, roadChart, tipText } from '@/lib/charts';
 import { addDays, fmtDate, todayLocal } from '@/lib/dates';
 import { db } from '@/lib/db';
 import { isConnected } from '@/lib/google';
-import { adaptPlan, fitnessSeries, peakWeekLoad, sevenDayLoad, vo2Estimate } from '@/lib/metrics';
+import { adaptPlan, fitnessSeries, peakWeekLoad, sevenDayLoad, vo2Estimate, weekStart } from '@/lib/metrics';
 import { planContext } from '@/lib/plan';
-import { readiness, sessionDetail, sessionTitle, summarizeWeeks } from '@/lib/planner';
+import { readiness, sessionDetail, sessionTitle, summarizeWeeks, tally } from '@/lib/planner';
 import { dailyLoad, dailyLog, dayViews, hrSamples, restingHeartRate, routePoints, runsSince } from '@/lib/queries';
 import { nightMetrics } from '@/lib/sleep';
 import { effortName } from '@/lib/track';
@@ -16,13 +16,13 @@ export const dynamic = 'force-dynamic';
 
 const finish = (sec: number) => dur(sec).slice(0, -3);
 
-function Check({ label, done, target, unit, tip }: { label: string; done: number; target: number; unit: string; tip: string }) {
+function Check({ label, done, target, unit, tip, color = 'var(--load)' }: { label: string; done: number; target: number; unit: string; tip: string; color?: string }) {
   const f = target ? Math.min(1, done / target) : 0;
   return (
     <div className="check" data-tip={tip}>
       <span>{label}</span>
       <b className="num">{Math.round(done * 10) / 10}<small> / {Math.round(target * 10) / 10} {unit}</small></b>
-      <div className="track"><i style={{ width: `${f * 100}%`, background: f >= 1 ? 'var(--act)' : 'var(--load)' }} /></div>
+      <div className="track"><i style={{ width: `${f * 100}%`, background: f >= 1 ? 'var(--act)' : color }} /></div>
     </div>
   );
 }
@@ -39,6 +39,8 @@ export default function TodayPage() {
   const index = plan.findIndex((p) => p.date === today);
   const week = index >= 0 ? plan.slice(index, index + 7) : [];
   const session = index >= 0 ? plan[index] : null;
+  const monday = weekStart(today);
+  const thisWeek = tally(plan.filter((p) => p.date >= monday && p.date <= addDays(monday, 6)));
   const next = index >= 0 ? plan.slice(index + 1).find((p) => p.km > 0) : undefined;
   const end = race?.date ?? plan.at(-1)?.date ?? today;
   const fitness = fitnessSeries(load, plan, today, end);
@@ -103,6 +105,15 @@ export default function TodayPage() {
           <span className="caps">{race ? `${race.name} estimate` : 'Finish estimate'}</span>
           <span className="num">{ctx.estimate ? `${finish(ctx.estimate[0])}–${finish(ctx.estimate[1])}` : '–'}</span>
           <div className="sub">{ctx.estimate ? 'From your best recent effort' : race ? 'Needs a GPS run of 5 km or more' : 'Set a goal race'}</div>
+        </div>
+      </div>
+      <div className="card stack">
+        <h2 className="caps"><span>This week</span><span>{fmtDate(monday)} to {fmtDate(addDays(monday, 6))}</span></h2>
+        <div className="checks" style={{ marginTop: 6 }}>
+          <Check label={`Gym · ${hm(thisWeek.gym.min)}`} done={thisWeek.gym.done} target={thisWeek.gym.planned} unit="sessions" color="var(--gym)" tip={tipText('Gym', 'Days with a gym session this week, against your gym week in Settings. A session on an unplanned day counts too.')} />
+          <Check label="Leg days" done={thisWeek.legs.done} target={thisWeek.legs.planned} unit="" color="var(--gym)" tip={tipText('Leg days', 'Leg sessions this week. Hard runs stay off the day after.')} />
+          <Check label="Runs" done={thisWeek.runs.done} target={thisWeek.runs.planned} unit="" tip={tipText('Runs', 'Planned runs this week that you ran.')} />
+          <Check label="Run distance" done={thisWeek.km.done} target={thisWeek.km.planned} unit="km" tip={tipText('Run distance', 'Kilometers run this week, against the plan.')} />
         </div>
       </div>
       <div className="card stack">

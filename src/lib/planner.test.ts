@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { addDays } from './dates';
-import { buildPlan, runPattern, type PlanInput } from './planner';
+import { buildPlan, runPattern, tally, type PlanInput } from './planner';
 import { DEFAULT_PROFILE, type Profile } from './profile';
-import type { PlanSession } from './types';
+import type { AdjustedSession, PlanSession } from './types';
 import { trainingPaces } from './vdot';
 
 const profile: Profile = {
@@ -94,4 +94,14 @@ describe('buildPlan', () => {
     expect(base.length).toBe(56);
     expect(base.every((s) => s.phase === 'base' && s.kind !== 'race')).toBe(true);
   });
+});
+
+it('tallies gym and running side by side', () => {
+  const day = (date: string, km: number, gym: string | null, actual: number | null, gymDone: string | null) => ({
+    date, kind: km ? 'easy' : 'rest', label: '', km, expectedLoad: 0, gym, changed: false, reason: '', past: true,
+    actual: actual == null && !gymDone ? null : { km: actual ?? 0, load: 0, workouts: '', gymMin: gymDone ? 60 : 0, gym: gymDone },
+    gymDone: gymDone ? { label: gymDone, min: 60 } : null,
+  }) as AdjustedSession;
+  const t = tally([day('a', 6, 'Push', 6.2, 'Push'), day('b', 0, 'Legs', null, null), day('c', 8, null, null, 'Legs'), day('d', 0, null, null, null)]);
+  expect(t).toEqual({ gym: { done: 2, planned: 2, min: 120 }, legs: { done: 1, planned: 1 }, runs: { done: 1, planned: 2 }, km: { done: 6.2, planned: 14 } });
 });

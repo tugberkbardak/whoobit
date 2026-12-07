@@ -4,7 +4,7 @@ import { addDays, fmtDate, todayLocal } from '@/lib/dates';
 import { db } from '@/lib/db';
 import { adaptPlan, weekStart } from '@/lib/metrics';
 import { planContext } from '@/lib/plan';
-import { summarizeWeeks } from '@/lib/planner';
+import { summarizeWeeks, tally } from '@/lib/planner';
 import { dailyLog, dayViews, runsSince } from '@/lib/queries';
 import { effortName } from '@/lib/track';
 import Link from 'next/link';
@@ -39,11 +39,12 @@ export default function PlanPage() {
       <div className="grid stack">
         {[...weeks].map(([monday, week]) => {
           const w = summary.get(monday);
+          const t = tally(week);
           return (
             <div className="card" key={monday}>
               <h2 className="caps">
                 <span>{fmtDate(monday)} to {fmtDate(addDays(monday, 6))} {w?.phase && <span className="chip" style={{ color: PHASE_COLORS[w.phase] }}>{PHASE_NAMES[w.phase]}</span>}</span>
-                <span>{w && (w.past || w.current) ? `${w.done.toFixed(1)} km run · ` : ''}{w?.planned.toFixed(1)} km planned</span>
+                <span>{w && (w.past || w.current) ? `${w.done.toFixed(1)} of ` : ''}{w?.planned.toFixed(1)} km{t.gym.planned || t.gym.done ? ` · ${w && (w.past || w.current) ? `${t.gym.done} of ` : ''}${t.gym.planned} gym` : ''}</span>
               </h2>
               <div className="week">{Array.from({ length: 7 }, (_, i) => { const date = addDays(monday, i); const s = week.find((x) => x.date === date); return s ? <PlanDay key={date} s={s} today={today} editable /> : <div key={date} className="pad" />; })}</div>
             </div>
@@ -58,7 +59,9 @@ export default function PlanPage() {
           <li>Weekly distance grows by at most 10% or 3 km, and every 4th week is lighter.</li>
           <li>The long run grows by up to 2 km a week and stays under 3 h 15 min. The biggest one is 3 weeks before the race.</li>
           <li>{race && race.km > 30 ? 'Three weeks of taper before a marathon, two before a half.' : 'One to two weeks of taper before the race.'} Distance drops, pace work stays.</li>
-          <li>Today gets easier when recovery is low or you slept under 6.5 hours. Workouts stay off the day after leg day.</li>
+          <li>Today gets easier when recovery is low or you slept under 6.5 hours.</li>
+          <li>Gym days come from your gym week in Settings. Workouts stay off leg day and the day after, legs go light 10 days before a race, and the last 3 days have no gym.</li>
+          <li>Gym counts by minutes, leg day 1.5 times, so a heavy gym week shows in your load and recovery. Heart rate alone misses most lifting.</li>
           <li>Click any day from today on to change it. If pain changes your stride, skip the session and see a professional.</li>
         </ul>
       </div>

@@ -62,7 +62,7 @@ export function fitnessSeries(load: Record<string, number>, plan: PlanSession[],
 }
 
 export function adjustSession(session: PlanSession, recovery: number | null, sleepMinutes: number | null = null, loadPerKm = 7.5, gymLoad = 20): AdjustedSession {
-  const base = { ...session, actual: null, past: false };
+  const base = { ...session, actual: null, past: false, gymDone: null };
   const hard = session.kind === 'steady' || session.kind === 'long';
   if (hard && ((recovery != null && recovery < 34) || (sleepMinutes != null && sleepMinutes < 360))) {
     const km = session.kind === 'long' ? Math.round(session.km * 0.6) : Math.min(session.km, 5);
@@ -84,17 +84,18 @@ export function adaptPlan(plan: PlanSession[], today: string, log: Record<string
   let trimmed = !(extra > 40 && extra > planned * 0.25);
   return plan.map((p) => {
     const actual = log[p.date] ?? null;
+    const gymDone = actual?.gymMin ? { label: actual.gym ?? 'Gym', min: actual.gymMin } : null;
     if (p.date < today || (p.date === today && (actual?.km || (!p.km && actual)))) {
       const reason = actual?.km && p.km ? `Done ${actual.km.toFixed(1)} km of ${p.km} km planned.` : actual ? 'Done.' : p.km ? 'Missed. The plan does not add it back.' : 'Rest day.';
-      return { ...p, changed: false, reason, actual, past: true };
+      return { ...p, changed: false, reason, actual, past: true, gymDone };
     }
-    if (p.date === today) return adjustSession(p, recovery, sleepMinutes, loadPerKm, gymLoad);
+    if (p.date === today) return { ...adjustSession(p, recovery, sleepMinutes, loadPerKm, gymLoad), gymDone };
     if (!trimmed && p.km && p.kind !== 'race' && p.date <= addDays(today, 3)) {
       trimmed = true;
       const km = Math.round(p.km * 0.8);
-      return { ...p, km, expectedLoad: p.expectedLoad - Math.round((p.km - km) * loadPerKm), changed: true, reason: `Shortened from ${p.km} km: the last 7 days were ${Math.round(extra)} load above plan.`, actual: null, past: false };
+      return { ...p, km, expectedLoad: p.expectedLoad - Math.round((p.km - km) * loadPerKm), changed: true, reason: `Shortened from ${p.km} km: the last 7 days were ${Math.round(extra)} load above plan.`, actual: null, past: false, gymDone: null };
     }
-    return { ...p, changed: false, reason: '', actual: null, past: false };
+    return { ...p, changed: false, reason: '', actual: null, past: false, gymDone };
   });
 }
 

@@ -3,7 +3,7 @@ import { addDays } from './dates';
 import { plannedGymLoad } from './gym';
 import { weekStart } from './metrics';
 import { isLegs, weekday, type Profile } from './profile';
-import type { Phase, PlanKind, PlanSession } from './types';
+import type { AdjustedSession, Phase, PlanKind, PlanSession } from './types';
 
 export type Paces = { easy: [number, number]; marathon: number; threshold: number; interval: number };
 export type Override = { kind: PlanKind; label: string; km: number };
@@ -61,6 +61,17 @@ export function sessionTitle(s: PlanSession): string {
 
 export function sessionDetail(s: PlanSession): string {
   return [s.km ? `${s.km} km` : null, s.km && s.gym ? s.gym : null].filter(Boolean).join(' + ');
+}
+
+// Planned against done for a run of days, gym and running side by side. Extra gym days count as done.
+export function tally(days: AdjustedSession[]) {
+  const sum = (v: number[]) => Math.round(v.reduce((a, b) => a + b, 0) * 10) / 10;
+  return {
+    gym: { done: days.filter((s) => s.gymDone).length, planned: days.filter((s) => s.gym).length, min: sum(days.map((s) => s.gymDone?.min ?? 0)) },
+    legs: { done: days.filter((s) => isLegs(s.gymDone?.label)).length, planned: days.filter((s) => isLegs(s.gym)).length },
+    runs: { done: days.filter((s) => s.actual?.km).length, planned: days.filter((s) => s.km > 0).length },
+    km: { done: sum(days.map((s) => s.actual?.km ?? 0)), planned: sum(days.map((s) => s.km)) },
+  };
 }
 
 type Week = { start: string; k: number; phase: Phase; down: boolean; volume: number; long: number; build: number };

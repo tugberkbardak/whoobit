@@ -1,6 +1,6 @@
 :root{--bg0:#0a0a0a;--bg1:#0a0a0a;--card:#171717;--card2:#262626;--line:rgba(255,255,255,.1);
 --text:#fafafa;--muted:#a1a1a1;--dim:#737373;--high:#47cf79;--mid:#fcc447;--low:#f75c61;
---rec:#a1a1a1;--sleep:#6475bb;--load:#1e85d4;--act:#47cf79;--gap:#262626}
+--rec:#a1a1a1;--sleep:#6475bb;--load:#1e85d4;--act:#47cf79;--gap:#262626;--gym:#f0915a}
 *{box-sizing:border-box}
 html{background:var(--bg1)}
 body{margin:0;min-height:100vh;color:var(--text);font:15px/1.45 var(--geist),ui-sans-serif,system-ui,sans-serif;
@@ -127,6 +127,10 @@ a:focus-visible{outline:2px solid var(--act);outline-offset:2px}
 .tlrow b{font-weight:500}.tlrow small{display:block;color:var(--muted);font-size:12px}
 .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
 .day .done{color:var(--act)}.day .missed{color:var(--low)}
+.day strong.rest{color:var(--dim);font-weight:500}
+.gymline{display:block;font-style:normal;font-size:12px;margin-top:6px;padding-top:6px;border-top:1px solid var(--line);color:var(--muted)}
+.gymline::before{content:'';display:inline-block;width:6px;height:6px;border-radius:2px;background:var(--gym);margin-right:6px;vertical-align:1px}
+.day .gymline.done{color:var(--gym);font-weight:600}.day .gymline.missed{color:var(--low)}.gymline.missed::before{background:var(--low)}
 .day.changed{box-shadow:0 0 0 1px var(--mid)}
 .stagegrid.zones{grid-template-columns:repeat(3,minmax(0,1fr))}
 .vo2{display:flex;gap:18px}

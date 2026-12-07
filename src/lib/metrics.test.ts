@@ -86,6 +86,12 @@ describe('adaptPlan', () => {
     expect(out[3]).toMatchObject({ km: 16, changed: false });
   });
 
+  it('keeps gym next to the run: done, or missed when planned', () => {
+    const out = adaptPlan(plan, '2026-11-09', { '2026-11-07': { km: 0, load: 40, workouts: 'Strength training', gymMin: 55, gym: 'Gym' } }, 80, 470);
+    expect(out[0]).toMatchObject({ past: true, gymDone: { label: 'Gym', min: 55 } });
+    expect(out[1]).toMatchObject({ past: true, gym: 'Upper', gymDone: null });
+  });
+
   it('marks missed runs and adapts today to short sleep', () => {
     const out = adaptPlan(plan, '2026-11-10', {}, 60, 370);
     expect(out[1]).toMatchObject({ past: true, actual: null, reason: 'Missed. The plan does not add it back.' });
