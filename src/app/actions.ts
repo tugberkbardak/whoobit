@@ -1,8 +1,9 @@
 'use server';
 import { revalidatePath } from 'next/cache';
 import { todayLocal } from '@/lib/dates';
-import { db, saveProfile } from '@/lib/db';
+import { db, deleteKv, saveProfile } from '@/lib/db';
 import { refreshBestEfforts } from '@/lib/efforts';
+import { clientFromForm, saveClient } from '@/lib/google';
 import { PLAN_KINDS, setOverride } from '@/lib/plan';
 import { KIND_NAMES, profileFromForm } from '@/lib/profile';
 import type { PlanKind } from '@/lib/types';
@@ -36,6 +37,15 @@ export async function savePlanDay(_: FormState, form: FormData): Promise<FormSta
     if (errors.length) return { ok: false, errors };
     setOverride(db(), date, { kind, km, label: label || KIND_NAMES[kind] });
   }
+  revalidatePath('/', 'layout');
+  return { ok: true, errors: [] };
+}
+
+export async function saveGoogleClient(_: FormState, form: FormData): Promise<FormState> {
+  const { client, errors } = clientFromForm(form);
+  if (errors.length) return { ok: false, errors };
+  saveClient(client);
+  deleteKv(db(), 'google_tokens'); // A sign-in belongs to the old client, so connect again with the new one.
   revalidatePath('/', 'layout');
   return { ok: true, errors: [] };
 }

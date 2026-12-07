@@ -18,9 +18,30 @@ export type HealthClient = {
 
 export class ReconnectError extends Error {}
 
-export function clientConfig(): Client {
-  const file = path.join(process.cwd(), 'data', 'client_secret.json');
+const CLIENT_FILE = path.join(process.cwd(), 'data', 'client_secret.json');
+
+// Same shape as the JSON Google lets you download, so a downloaded file works too.
+export function clientConfig(file = CLIENT_FILE): Client {
   return JSON.parse(fs.readFileSync(file, 'utf8')).web as Client;
+}
+
+export function hasClient(file = CLIENT_FILE): boolean {
+  try { return Boolean(clientConfig(file).client_id); } catch { return false; }
+}
+
+// The setup form arrives as form data, so both values are checked before they are stored.
+export function clientFromForm(form: FormData): { client: Client; errors: string[] } {
+  const client = { client_id: String(form.get('clientId') ?? '').trim(), client_secret: String(form.get('clientSecret') ?? '').trim() };
+  const errors = [
+    !/^[\w-]+\.apps\.googleusercontent\.com$/.test(client.client_id) && 'The client ID should end with .apps.googleusercontent.com.',
+    !/^[\w-]{10,100}$/.test(client.client_secret) && 'The client secret looks wrong. Copy it again from Google.',
+  ].filter((e): e is string => Boolean(e));
+  return { client, errors };
+}
+
+export function saveClient(client: Client, file = CLIENT_FILE): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
+  fs.writeFileSync(file, JSON.stringify({ web: client }), { mode: 0o600 });
 }
 
 export function authUrl(state: string, client = clientConfig()): string {

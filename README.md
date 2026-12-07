@@ -26,24 +26,28 @@ All scores are this app's own. Each method is written next to the code that comp
 
 ## Set up
 
+You need a Mac, Windows or Linux computer and the Google account your watch syncs to.
 Tested with a Fitbit Air. Other watches that sync to Google Health should work but have not been tried.
 
-1. Install Node 22 and run `npm install`.
-2. In Google Cloud Console, create a project, enable the **Google Health API**, and set the OAuth consent screen
-   to *Testing* with your own Google account as a test user. Use the account your watch syncs to.
-3. Create an OAuth client of type *Web application* with the redirect URI `http://localhost:3100/api/auth/callback`.
-   Download its JSON and save it as `data/client_secret.json`.
-4. Run `npm run app` and open http://localhost:3100.
-5. Click **Connect Google**, then open **Settings** and enter your goal race, training week and max heart rate.
-   The first sync reads up to a year of data and can take a few minutes.
+1. Install **Node.js 22** or later from [nodejs.org](https://nodejs.org).
+2. Download this project: click **Code**, then **Download ZIP**, and unzip it.
+3. Open a terminal in the unzipped folder and run:
+   ```bash
+   npm install
+   npm run app
+   ```
+4. Open **http://localhost:3100/setup** and follow the four steps. They take about 10 minutes, once,
+   and walk you through making your own free Google key.
 
-Google ends sign-ins of apps in *Testing* after 7 days, so the app asks you to connect again about once a week.
+To open the app another day, run `npm run app` in the same folder and go to http://localhost:3100.
 
-To use another port, start with `PORT=3200 npm run app` and register `http://localhost:3200/api/auth/callback` instead.
+While your Google app is in testing, Google signs you out every 7 days. Click **Connect Google** at the top right when it appears.
+
+To use another port, start with `npm run app -- -p 3200`. The setup page then shows the matching address for Google.
 
 ## Privacy
 
-- `data/` holds your Google client file, sign-in tokens, routes and health data. It is in `.gitignore`; never share it.
+- `data/` holds your Google key, sign-in tokens, routes and health data. Only your user can read it. It is in `.gitignore`; never share it.
 - The app only answers on `localhost`, and it refuses requests from other websites.
 - It talks only to Google (your data) and OpenStreetMap (map tiles).
 

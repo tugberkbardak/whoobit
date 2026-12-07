@@ -70,7 +70,7 @@ export default function TodayPage() {
         <div className="card setup">
           <h2 className="caps"><span>Set up</span></h2>
           <ol>
-            <li className={isConnected(d) ? 'done' : ''}>Connect Google Health with the button at the top right. Your watch data stays on this computer.</li>
+            <li className={isConnected(d) ? 'done' : ''}><Link href="/setup">Connect your Google account</Link>. It takes about 10 minutes, once. Your watch data stays on this computer.</li>
             <li><Link href="/settings">Add your goal race, training week and max heart rate</Link>. The plan is built from these.</li>
             <li>Sync. The first sync reads up to a year of runs, sleep and recovery.</li>
           </ol>
