@@ -71,6 +71,16 @@ describe('adjustSession', () => {
   });
 });
 
+it('eases a workout the day after a real leg day', () => {
+  const steady: PlanSession = { date: '2026-11-10', kind: 'steady', label: 'Threshold 3 × 1.6 km', km: 9, expectedLoad: 100, gym: null };
+  expect(adjustSession(steady, 80, 480, 10, 36, true)).toMatchObject({ kind: 'easy', km: 9, expectedLoad: 90, changed: true });
+  expect(adjustSession(steady, 80, 480, 10, 36, false)).toMatchObject({ kind: 'steady', changed: false });
+  expect(adjustSession({ ...steady, kind: 'long' }, 80, 480, 10, 36, true).changed).toBe(false);
+  const log = { '2026-11-09': { km: 0, load: 54, workouts: 'Strength training', gymMin: 60, gym: 'Legs' } };
+  expect(adaptPlan([steady], '2026-11-10', log, 80, 480)[0]).toMatchObject({ kind: 'easy' });
+  expect(adaptPlan([steady], '2026-11-10', { '2026-11-09': { ...log['2026-11-09'], gym: 'Push' } }, 80, 480)[0]).toMatchObject({ kind: 'steady' });
+});
+
 describe('adaptPlan', () => {
   const plan: PlanSession[] = [
     { date: '2026-11-07', kind: 'rest', label: 'Rest', km: 0, expectedLoad: 0, gym: null },

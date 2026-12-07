@@ -1,6 +1,7 @@
 import { addDays } from './dates';
 import { plannedGymLoad } from './gym';
 import { buildTimeline } from './parse';
+import { isLegs } from './profile';
 import type { Activity, HrSample, RoutePoint, AdjustedSession, DayLog, FitnessPoint, PlanSession } from './types';
 
 type RecoveryDay = { date: string; hrv: number | null; rhr: number | null; sleepMinutes: number | null };
@@ -61,13 +62,17 @@ export function fitnessSeries(load: Record<string, number>, plan: PlanSession[],
   return series;
 }
 
-export function adjustSession(session: PlanSession, recovery: number | null, sleepMinutes: number | null = null, loadPerKm = 7.5, gymLoad = 20): AdjustedSession {
+export function adjustSession(session: PlanSession, recovery: number | null, sleepMinutes: number | null = null, loadPerKm = 7.5, gymLoad = 20, legsYesterday = false): AdjustedSession {
   const base = { ...session, actual: null, past: false, gymDone: null };
   const hard = session.kind === 'steady' || session.kind === 'long';
   if (hard && ((recovery != null && recovery < 34) || (sleepMinutes != null && sleepMinutes < 360))) {
     const km = session.kind === 'long' ? Math.round(session.km * 0.6) : Math.min(session.km, 5);
     const why = recovery != null && recovery < 34 ? 'Recovery is low' : 'You slept under 6 hours';
     return { ...base, kind: 'easy', label: 'Easy run', km, expectedLoad: Math.round(km * loadPerKm) + plannedGymLoad(gymLoad, session.gym), detail: '', changed: true, reason: `${why}, so hard work becomes easy running.` };
+  }
+  // The plan keeps workouts off the day after leg day, but a moved or extra leg session only shows up here.
+  if (session.kind === 'steady' && legsYesterday) {
+    return { ...base, kind: 'easy', label: 'Easy run', expectedLoad: Math.round(session.km * loadPerKm) + plannedGymLoad(gymLoad, session.gym), detail: '', changed: true, reason: 'Yesterday was leg day, so today\'s workout is easy running.' };
   }
   if (hard && ((recovery != null && recovery < 50) || (sleepMinutes != null && sleepMinutes < 390))) {
     const km = Math.round(session.km * 0.8);
@@ -89,7 +94,7 @@ export function adaptPlan(plan: PlanSession[], today: string, log: Record<string
       const reason = actual?.km && p.km ? `Done ${actual.km.toFixed(1)} km of ${p.km} km planned.` : actual ? 'Done.' : p.km ? 'Missed. The plan does not add it back.' : 'Rest day.';
       return { ...p, changed: false, reason, actual, past: true, gymDone };
     }
-    if (p.date === today) return { ...adjustSession(p, recovery, sleepMinutes, loadPerKm, gymLoad), gymDone };
+    if (p.date === today) return { ...adjustSession(p, recovery, sleepMinutes, loadPerKm, gymLoad, isLegs(log[addDays(today, -1)]?.gym)), gymDone };
     if (!trimmed && p.km && p.kind !== 'race' && p.date <= addDays(today, 3)) {
       trimmed = true;
       const km = Math.round(p.km * 0.8);

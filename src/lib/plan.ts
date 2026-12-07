@@ -3,6 +3,7 @@ import { getProfile, type DB } from './db';
 import { gymLoad } from './gym';
 import { adjustSession, weekStart } from './metrics';
 import { buildPlan, type Override } from './planner';
+import { isLegs } from './profile';
 import { gymSessions } from './queries';
 import type { PlanKind, PlanSession } from './types';
 import { predictTime, riegel, trainingPaces, vdot } from './vdot';
@@ -63,12 +64,13 @@ export function planContext(d: DB, today: string, body: { recovery: number | nul
   const estimate = race && effort ? finishRange(effort, race.km) : null;
   const racePace = race?.goalSec ? race.goalSec / race.km : estimate ? estimate[1] / race!.km : null;
   const { loadPerKm, gymLoad } = loadRates(d, today);
+  const legsYesterday = gymSessions(d, addDays(today, -3)).some((g) => g.date === addDays(today, -1) && isLegs(g.label));
   const future = buildPlan({ today, profile, runs, history, overrides: planOverrides(d), paces, racePace, loadPerKm, gymLoad });
   const insert = d.prepare('INSERT INTO plan_history VALUES (@date, @kind, @label, @km, @expectedLoad, @gym, @detail, @phase, @buildKm)');
   d.transaction(() => {
     d.prepare('DELETE FROM plan_history WHERE date >= ?').run(today);
     future.forEach((s) => {
-      const a = s.date === today ? adjustSession(s, body.recovery, body.sleepMinutes, loadPerKm, gymLoad) : s;
+      const a = s.date === today ? adjustSession(s, body.recovery, body.sleepMinutes, loadPerKm, gymLoad, legsYesterday) : s;
       insert.run({ date: s.date, kind: a.kind, label: a.label, km: a.km, expectedLoad: a.expectedLoad, gym: a.gym ?? null, detail: a.detail ?? '', phase: s.phase ?? '', buildKm: s.buildKm ?? null });
     });
   })();
