@@ -2,10 +2,10 @@
   "name": "whoobit",
   "private": true,
   "scripts": {
-    "dev": "next dev -H localhost -p ${PORT:-3100}",
+    "dev": "next dev -H localhost -p 3100",
     "build": "next build",
-    "start": "next start -H localhost -p ${PORT:-3100}",
-    "app": "next build && next start -H localhost -p ${PORT:-3100}",
+    "start": "next start -H localhost -p 3100",
+    "app": "next build && next start -H localhost -p 3100",
     "test": "vitest run",
     "typecheck": "tsc --noEmit"
   },
