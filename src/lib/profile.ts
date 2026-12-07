@@ -7,6 +7,7 @@ export type Profile = {
 };
 
 export const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+export const GYM_SUGGESTIONS = ['Push', 'Pull', 'Legs', 'Upper body', 'Lower body', 'Full body', 'Core'];
 export const RACE_DISTANCES: [string, number][] = [['5K', 5], ['10K', 10], ['Half marathon', 21.0975], ['Marathon', 42.195]];
 
 export const DEFAULT_PROFILE: Profile = {

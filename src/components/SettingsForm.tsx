@@ -2,9 +2,8 @@
 import Link from 'next/link';
 import { startTransition, useActionState, useState, type FormEvent } from 'react';
 import { saveSettings, type FormState } from '@/app/actions';
-import { RACE_DISTANCES, WEEKDAYS, type Profile } from '@/lib/profile';
+import { GYM_SUGGESTIONS, RACE_DISTANCES, WEEKDAYS, type Profile } from '@/lib/profile';
 
-const GYM_SUGGESTIONS = ['Push', 'Pull', 'Legs', 'Upper body', 'Lower body', 'Full body', 'Core'];
 const hms = (sec: number) => `${Math.floor(sec / 3600)}:${String(Math.floor((sec % 3600) / 60)).padStart(2, '0')}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
 
 export function SettingsForm({ profile, highestHr, restingHr }: { profile: Profile; highestHr: number | null; restingHr: number | null }) {

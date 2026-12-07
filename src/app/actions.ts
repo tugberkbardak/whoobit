@@ -6,6 +6,7 @@ import { refreshBestEfforts } from '@/lib/efforts';
 import { clientFromForm, saveClient } from '@/lib/google';
 import { PLAN_KINDS, setOverride } from '@/lib/plan';
 import { KIND_NAMES, profileFromForm } from '@/lib/profile';
+import { isGymActivity, setGymLabel } from '@/lib/queries';
 import type { PlanKind } from '@/lib/types';
 
 // Server actions are plain POST endpoints, so every field is validated here. proxy.ts limits callers to localhost.
@@ -39,6 +40,15 @@ export async function savePlanDay(_: FormState, form: FormData): Promise<FormSta
   }
   revalidatePath('/', 'layout');
   return { ok: true, errors: [] };
+}
+
+// An empty label goes back to the automatic one.
+export async function saveGymLabel(form: FormData): Promise<void> {
+  const id = String(form.get('id') ?? '');
+  const label = String(form.get('label') ?? '').trim().slice(0, 40);
+  if (!isGymActivity(db(), id)) return;
+  setGymLabel(db(), id, label || null);
+  revalidatePath('/', 'layout');
 }
 
 export async function saveGoogleClient(_: FormState, form: FormData): Promise<FormState> {

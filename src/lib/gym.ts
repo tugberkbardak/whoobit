@@ -13,7 +13,7 @@ export const gymLoad = (minutes: number, azm: number, label: string | null) => M
 // The load a planned gym day adds, from the usual session's load. Leg day counts the same 1.5 times as gymLoad does.
 export const plannedGymLoad = (usual: number, label: string | null) => (label ? Math.round(usual * (legs(label) ? 1.5 : 1)) : 0);
 
-export const plainLabel = (label: string) => label.replace(/\s*\(light\)$/i, '');
+export const plainLabel = (label: string) => label.replace(/\s*\(.*\)$/, '');
 
 type Row = { id: string; date: string };
 

@@ -242,3 +242,14 @@ button.day:focus-visible{outline:2px solid var(--act);outline-offset:2px}
 .copyline{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .copyline code{background:var(--card2);border-radius:8px;padding:7px 10px;font-size:13px;word-break:break-all}
 .setup a.primary{display:inline-block;color:#06210f;text-decoration:none}
+.gymgrid{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr));gap:5px;font-size:11px;align-items:center}
+.gymgrid .hd{color:var(--muted);text-align:center}.gymgrid .wk{color:var(--muted)}
+.gc{height:30px;border-radius:7px;background:var(--gap);display:grid;place-items:center;font-weight:600;color:var(--dim);overflow:hidden;white-space:nowrap}
+.gc.done{background:var(--gym);color:#2b1307}.gc.extra{background:rgba(240,145,90,.35);color:var(--text)}
+.gc.missed{background:none;box-shadow:inset 0 0 0 1.5px var(--low);color:var(--low)}.gc.planned{background:none;box-shadow:inset 0 0 0 1.5px var(--muted);color:var(--muted)}
+.gc.future{opacity:.4}.gc.today{outline:1.5px solid var(--text);outline-offset:1px}
+.gc[data-tip]:hover{filter:brightness(1.15)}
+.runrow.gymrow{grid-template-columns:36px minmax(0,1fr) 124px 64px 76px 76px 50px 90px}
+.gymrow .rowlink small{display:block}
+.gymlabel select{width:100%;font:inherit;font-size:13px;color:var(--gym);background:var(--card2);border:1px solid var(--line);border-radius:8px;padding:5px 6px;cursor:pointer}
+@media(max-width:780px){.runrow.gymrow{grid-template-columns:minmax(0,1fr) 116px 56px 36px}.gymrow .icocol{display:none}.gymgrid{grid-template-columns:40px repeat(7,minmax(0,1fr));gap:3px}.gc{height:26px;font-size:10px}}

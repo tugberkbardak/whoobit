@@ -47,6 +47,8 @@ export function gymSessions(d: DB, since = ''): GymSession[] {
     .map((s) => ({ ...s, load: gymLoad(s.minutes, s.azm, s.label) }));
 }
 
+export const isGymActivity = (d: DB, id: string) => Boolean(d.prepare(`SELECT 1 FROM activities WHERE id = ? AND type IN (${GYM_SQL})`).get(id));
+
 export function setGymLabel(d: DB, id: string, label: string | null): void {
   if (label) d.prepare('INSERT OR REPLACE INTO gym_labels VALUES (?, ?)').run(id, label);
   else d.prepare('DELETE FROM gym_labels WHERE activity_id = ?').run(id);
@@ -136,14 +138,14 @@ export function runRoutes(d: DB): Record<string, [number, number][]> {
   return routes;
 }
 
-// Seconds in each of the 5 heart rate zones per run, the same sums as metrics.zoneSeconds but added up in SQL,
-// so the Runs page does not load every sample of every run.
-export function runZones(d: DB, hrMax: number): Record<string, number[]> {
+// Seconds in each of the 5 heart rate zones per activity (runs unless types says otherwise), the same sums as
+// metrics.zoneSeconds but added up in SQL, so the Runs and Gym pages do not load every sample.
+export function runZones(d: DB, hrMax: number, types = "'RUNNING'"): Record<string, number[]> {
   const rows = d.prepare(`SELECT id, zone, SUM(sec) sec FROM (
       SELECT h.activity_id id, MIN(4, CAST((h.bpm * 1.0 / @hrMax) * 10 AS INTEGER) - 5) zone,
         COALESCE(MIN(15, unixepoch(LEAD(h.t_utc) OVER w, 'subsec') - unixepoch(h.t_utc, 'subsec')), 1) sec
       FROM hr_samples h JOIN activities a ON a.id = h.activity_id
-      WHERE a.duplicate = 0 AND a.type = 'RUNNING'
+      WHERE a.duplicate = 0 AND a.type IN (${types})
       WINDOW w AS (PARTITION BY h.activity_id ORDER BY h.t_utc))
     WHERE zone >= 0 GROUP BY id, zone`).all({ hrMax }) as { id: string; zone: number; sec: number }[];
   const out: Record<string, number[]> = {};
