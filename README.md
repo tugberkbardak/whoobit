@@ -29,17 +29,19 @@ All scores are this app's own. Each method is written next to the code that comp
 You need a Mac, Windows or Linux computer and the Google account your watch syncs to.
 Tested with a Fitbit Air. Other watches that sync to Google Health should work but have not been tried.
 
-1. Install **Node.js 22** or later from [nodejs.org](https://nodejs.org).
-2. Download this project: click **Code**, then **Download ZIP**, and unzip it.
-3. Open a terminal in the unzipped folder and run:
+1. Install **Node.js 22** or later from [nodejs.org](https://nodejs.org), and [Git](https://git-scm.com/downloads).
+2. Open a terminal and run:
    ```bash
+   git clone https://github.com/tugberkbardak/whoobit.git
+   cd whoobit
    npm install
    npm run app
    ```
-4. Open **http://localhost:3100/setup** and follow the four steps. They take about 10 minutes, once,
+3. Open **http://localhost:3100/setup** and follow the four steps. They take about 10 minutes, once,
    and walk you through making your own free Google key.
 
-To open the app another day, run `npm run app` in the same folder and go to http://localhost:3100.
+To open the app another day, run `npm run app` in the `whoobit` folder and go to http://localhost:3100.
+To update, run `git pull` and `npm install` there first. Your data in `data/` is kept.
 
 While your Google app is in testing, Google signs you out every 7 days. Click **Connect Google** at the top right when it appears.
 
