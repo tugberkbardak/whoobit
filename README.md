@@ -4,7 +4,7 @@ A private training app for people who run and lift. It runs on your own computer
 from the Google Health API, and gives you run analysis, gym tracking, sleep and recovery scores, and one plan
 for both that adapts to what you actually did. Your data stays in a SQLite file on your machine.
 
-![Half marathon analysis](docs/half-marathon.png)
+![Today: sleep, recovery, load, the day's session and the road to the race](docs/screenshots/today.png)
 
 ## What it does
 
@@ -27,7 +27,15 @@ for both that adapts to what you actually did. Your data stays in a SQLite file 
 All scores are this app's own. Each method is written next to the code that computes it, with its source:
 `src/lib/planner.ts`, `src/lib/gym.ts`, `src/lib/sleep.ts`, `src/lib/track.ts` and `src/lib/vdot.ts`.
 
-![10K race analysis](docs/10k.png)
+| Plan | Gym |
+| --- | --- |
+| ![Plan](docs/screenshots/plan.png) | ![Gym](docs/screenshots/gym.png) |
+| **Sleep** | **Run analysis** |
+| ![Sleep](docs/screenshots/sleep.png) | ![10K run](docs/screenshots/10k.png) |
+
+![Half marathon analysis](docs/screenshots/half-marathon.png)
+
+Screenshots use made-up data. Only the two runs are real: their route, date, distance and pace, with heart rate hidden.
 
 ## Set up
 
