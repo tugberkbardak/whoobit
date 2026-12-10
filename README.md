@@ -19,10 +19,13 @@ for both that adapts to what you actually did. Your data stays in a SQLite file 
 - **Runs:** best efforts from 400 m to the marathon inside any run, a map of all routes,
   aerobic efficiency trend and monthly totals.
 - **Run analysis:** splits with grade adjusted pace, elevation and heart rate. Click a split, type a range,
-  or drag across the timeline to analyze any stretch on its own.
+  or drag across the timeline to analyze any stretch on its own. Each run gets a short verdict against the plan,
+  and you can note how it felt and anything that hurt.
+- **Race day:** a checklist for the weeks before your race, split times every 5 km and when to take gels.
 - **Sleep:** hypnogram with overnight heart rate, need, performance, efficiency, consistency, debt, and trends
   for HRV, lowest heart rate, skin temperature and blood oxygen.
 - **Training** and **Recovery:** five heart rate zones, every workout, HRV and resting heart rate against your baseline.
+- **Check-ins:** after a gym session the app asks what you trained, and after a run how it felt.
 
 All scores are this app's own. Each method is written next to the code that computes it, with its source:
 `src/lib/planner.ts`, `src/lib/gym.ts`, `src/lib/sleep.ts`, `src/lib/track.ts` and `src/lib/vdot.ts`.
@@ -42,7 +45,7 @@ Screenshots use made-up data. Only the two runs are real: their route, date, dis
 You need a Mac, Windows or Linux computer and the Google account your watch syncs to.
 Tested with a Fitbit Air. Other watches that sync to Google Health should work but have not been tried.
 
-1. Install **Node.js 22** or later from [nodejs.org](https://nodejs.org), and [Git](https://git-scm.com/downloads).
+1. Install **Node.js 22.12** or later from [nodejs.org](https://nodejs.org), and [Git](https://git-scm.com/downloads).
 2. Open a terminal and run:
    ```bash
    git clone https://github.com/tugberkbardak/whoobit.git
@@ -62,9 +65,11 @@ To use another port, start with `npm run app -- -p 3200`. The setup page then sh
 
 ## Privacy
 
-- `data/` holds your Google key, sign-in tokens, routes and health data. Only your user can read it. It is in `.gitignore`; never share it.
-- The app only answers on `localhost`, and it refuses requests from other websites.
+- `data/` holds your Google key, sign-in tokens, routes and health data. On Mac and Linux only your user account can read it. It is in `.gitignore`; never share it.
+- The app only answers on `localhost`, and it refuses requests from other websites. Other accounts on the same
+  computer can still open it, so use it on a computer only you use.
 - It talks only to Google (your data) and OpenStreetMap (map tiles).
+- Next.js sends anonymous build statistics to Vercel. Run `npx next telemetry disable` once to turn it off.
 
 ## Develop
 
