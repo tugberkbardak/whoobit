@@ -56,8 +56,8 @@ Tested with a Fitbit Air. Other watches that sync to Google Health should work b
 3. Open **http://localhost:3100/setup** and follow the four steps. They take about 10 minutes, once,
    and walk you through making your own free Google key.
 
-To open the app another day, run `npm run app` in the `whoobit` folder and go to http://localhost:3100.
-To update, run `git pull` and `npm install` there first. Your data in `data/` is kept.
+To open the app another day, run `npm start` in the `whoobit` folder and go to http://localhost:3100.
+To update, run `git pull`, `npm install` and `npm run app` there. Your data in `data/` is kept.
 
 While your Google app is in testing, Google signs you out every 7 days. Click **Connect Google** at the top right when it appears.
 
@@ -68,7 +68,7 @@ To use another port, start with `npm run app -- -p 3200`. The setup page then sh
 - `data/` holds your Google key, sign-in tokens, routes and health data. On Mac and Linux only your user account can read it. It is in `.gitignore`; never share it.
 - The app only answers on `localhost`, and it refuses requests from other websites. Other accounts on the same
   computer can still open it, so use it on a computer only you use.
-- It talks only to Google (your data) and OpenStreetMap (map tiles).
+- It talks only to Google (your data, and fonts while it builds) and OpenStreetMap (map tiles).
 - Next.js sends anonymous build statistics to Vercel. Run `npx next telemetry disable` once to turn it off.
 
 ## Develop
