@@ -62,9 +62,14 @@ export function fitnessSeries(load: Record<string, number>, plan: PlanSession[],
   return series;
 }
 
-export function adjustSession(session: PlanSession, recovery: number | null, sleepMinutes: number | null = null, loadPerKm = 7.5, gymLoad = 20, legsYesterday = false): AdjustedSession {
+export function adjustSession(session: PlanSession, recovery: number | null, sleepMinutes: number | null = null, loadPerKm = 7.5, gymLoad = 20, legsYesterday = false, pain: string | null = null): AdjustedSession {
   const base = { ...session, actual: null, past: false, gymDone: null };
   const hard = session.kind === 'steady' || session.kind === 'long';
+  // Pain you logged beats every number: pushing through it is how a niggle becomes an injury.
+  if (hard && pain) {
+    const km = session.kind === 'long' ? Math.round(session.km * 0.6) : Math.min(session.km, 5);
+    return { ...base, kind: 'easy', label: 'Easy run', km, expectedLoad: Math.round(km * loadPerKm) + plannedGymLoad(gymLoad, session.gym), detail: '', changed: true, reason: `You logged ${pain}, so no hard running until it settles. If it hurts while running, stop and walk.` };
+  }
   if (hard && ((recovery != null && recovery < 34) || (sleepMinutes != null && sleepMinutes < 360))) {
     const km = session.kind === 'long' ? Math.round(session.km * 0.6) : Math.min(session.km, 5);
     const why = recovery != null && recovery < 34 ? 'Recovery is low' : 'You slept under 6 hours';
@@ -82,7 +87,7 @@ export function adjustSession(session: PlanSession, recovery: number | null, sle
 }
 
 // Past days show what was done. Today follows recovery and sleep. If the last 7 days ran well over the planned load, the next run in 3 days is cut by 20%.
-export function adaptPlan(plan: PlanSession[], today: string, log: Record<string, DayLog>, recovery: number | null, sleepMinutes: number | null, loadPerKm = 7.5, gymLoad = 20): AdjustedSession[] {
+export function adaptPlan(plan: PlanSession[], today: string, log: Record<string, DayLog>, recovery: number | null, sleepMinutes: number | null, loadPerKm = 7.5, gymLoad = 20, pain: string | null = null): AdjustedSession[] {
   const week = plan.filter((p) => p.date <= today && p.date > addDays(today, -7));
   const extra = week.reduce((sum, p) => sum + (log[p.date]?.load ?? 0) - p.expectedLoad, 0);
   const planned = week.reduce((sum, p) => sum + p.expectedLoad, 0);
@@ -94,7 +99,7 @@ export function adaptPlan(plan: PlanSession[], today: string, log: Record<string
       const reason = actual?.km && p.km ? `Done ${actual.km.toFixed(1)} km of ${p.km} km planned.` : actual ? 'Done.' : p.km ? 'Missed. The plan does not add it back.' : 'Rest day.';
       return { ...p, changed: false, reason, actual, past: true, gymDone };
     }
-    if (p.date === today) return { ...adjustSession(p, recovery, sleepMinutes, loadPerKm, gymLoad, isLegs(log[addDays(today, -1)]?.gym)), gymDone };
+    if (p.date === today) return { ...adjustSession(p, recovery, sleepMinutes, loadPerKm, gymLoad, isLegs(log[addDays(today, -1)]?.gym), pain), gymDone };
     if (!trimmed && p.km && p.kind !== 'race' && p.date <= addDays(today, 3)) {
       trimmed = true;
       const km = Math.round(p.km * 0.8);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { openDb } from './db';
+import { openDb, setKv } from './db';
 import { gymLoad, labelSessions, plannedGymLoad } from './gym';
 import { dailyLoad, dailyLog, gymSessions, setGymLabel } from './queries';
 
@@ -53,5 +53,12 @@ describe('gym in the database', () => {
     expect(gymSessions(d)[0]).toMatchObject({ label: 'Push', auto: false, load: 36 });
     setGymLabel(d, 'lift', null);
     expect(gymSessions(d)[0]).toMatchObject({ label: 'Legs', auto: true });
+  });
+
+  it('uses the gym week in Settings for days before the plan was stored', () => {
+    const d = setup();
+    setKv(d, 'profile', JSON.stringify({ gym: ['Push', 'Pull', null, null, null, null, null] }));
+    d.prepare(`INSERT INTO activities VALUES ('mon', '2026-03-02T17:00:00Z', 'e', '2026-03-02', 'STRENGTH_TRAINING', 'Strength training', 0, 3600, 100, 0, 0, NULL, NULL, 0, '[]', '{}', 0)`).run();
+    expect(gymSessions(d).map((s) => [s.id, s.label])).toEqual([['mon', 'Push'], ['lift', 'Legs']]);
   });
 });

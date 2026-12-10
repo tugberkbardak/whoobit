@@ -75,6 +75,9 @@ it('eases a workout the day after a real leg day', () => {
   const steady: PlanSession = { date: '2026-11-10', kind: 'steady', label: 'Threshold 3 × 1.6 km', km: 9, expectedLoad: 100, gym: null };
   expect(adjustSession(steady, 80, 480, 10, 36, true)).toMatchObject({ kind: 'easy', km: 9, expectedLoad: 90, changed: true });
   expect(adjustSession(steady, 80, 480, 10, 36, false)).toMatchObject({ kind: 'steady', changed: false });
+  expect(adjustSession(steady, 90, 480, 10, 36, false, 'calf pain on Tuesday')).toMatchObject({ kind: 'easy', km: 5, changed: true, reason: expect.stringContaining('calf pain on Tuesday') });
+  expect(adjustSession({ ...steady, kind: 'long', km: 20 }, 90, 480, 10, 36, false, 'knee pain on Monday')).toMatchObject({ kind: 'easy', km: 12 });
+  expect(adjustSession({ ...steady, kind: 'easy', km: 6 }, 90, 480, 10, 36, false, 'knee pain on Monday').changed).toBe(false); // Easy running stays.
   expect(adjustSession({ ...steady, kind: 'long' }, 80, 480, 10, 36, true).changed).toBe(false);
   const log = { '2026-11-09': { km: 0, load: 54, workouts: 'Strength training', gymMin: 60, gym: 'Legs' } };
   expect(adaptPlan([steady], '2026-11-10', log, 80, 480)[0]).toMatchObject({ kind: 'easy' });

@@ -63,10 +63,10 @@ function SplitDialog({ track, sel, maxHr, gainScale, splits, onClose, onPick }: 
         <div><h2 id="seg-title" className="modalhead">{sel.label}</h2><span className="sub">{km(sel.from)} to {km(sel.to)} km of {km(track.d.at(-1) ?? 0)} km</span></div>
         <div className="modalnav">
           {sel.split != null && <>
-            <button type="button" className="ghost" disabled={sel.split === 0} onClick={() => go(sel.split! - 1)} aria-label="Previous split">←</button>
-            <button type="button" className="ghost" disabled={sel.split === splits.length - 1} onClick={() => go(sel.split! + 1)} aria-label="Next split">→</button>
+            <button type="button" className="ghost sm" disabled={sel.split === 0} onClick={() => go(sel.split! - 1)} aria-label="Previous split">←</button>
+            <button type="button" className="ghost sm" disabled={sel.split === splits.length - 1} onClick={() => go(sel.split! + 1)} aria-label="Next split">→</button>
           </>}
-          <button type="button" className="ghost" onClick={() => dialog.current?.close()} aria-label="Close">✕</button>
+          <button type="button" className="ghost sm" onClick={() => dialog.current?.close()} aria-label="Close">✕</button>
         </div>
       </div>
       <Stats s={stats} />

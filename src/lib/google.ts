@@ -10,7 +10,7 @@ const SCOPES = ['activity_and_fitness', 'location', 'sleep', 'health_metrics_and
   .map((s) => `https://www.googleapis.com/auth/googlehealth.${s}.readonly`).join(' ');
 
 export type Client = { client_id: string; client_secret: string };
-type Tokens = { access: string; refresh: string; expires: number };
+type Tokens = { access: string; refresh: string; expires: number; connectedAt?: number };
 export type HealthClient = {
   list(dataType: string, filter: string, reconcile?: boolean, pageSize?: number): Promise<Record<string, any>[]>;
   tcx(id: string): Promise<string>;
@@ -61,7 +61,13 @@ export async function exchangeCode(d: DB, code: string, client = clientConfig())
   if (!res.ok) throw new Error(`Google sign-in failed with HTTP ${res.status}`);
   const t = await res.json();
   if (!t.refresh_token) throw new Error('Google did not return a refresh token');
-  setKv(d, 'google_tokens', JSON.stringify({ access: t.access_token, refresh: t.refresh_token, expires: Date.now() + t.expires_in * 1000 } satisfies Tokens));
+  setKv(d, 'google_tokens', JSON.stringify({ access: t.access_token, refresh: t.refresh_token, expires: Date.now() + t.expires_in * 1000, connectedAt: Date.now() } satisfies Tokens));
+}
+
+// A Google app in testing mode signs you out 7 days after you connect. Unknown for sign-ins made before this was stored.
+export function signInEndsAt(d: DB): number | null {
+  const at = (JSON.parse(getKv(d, 'google_tokens') ?? '{}') as Partial<Tokens>).connectedAt;
+  return at ? at + 7 * 86400000 : null;
 }
 
 export function isConnected(d: DB): boolean {

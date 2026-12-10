@@ -191,13 +191,17 @@ export function sleepBars(days: DayView[]): string {
   return `${s}</svg>`;
 }
 
-export function heatmap(days: { date: string; azm: number; workouts?: string }[]): string {
+const BLUE = ['#10304a', '#155687', '#1e85d4', '#7cc0f0'];
+export const ORANGE = ['#3a2416', '#7a4426', '#f0915a', '#f8c3a0'];
+
+// GitHub-style year of days; shades[i] is used below steps[i], the last shade above them all.
+export function heatmap(days: { date: string; value: number; lines: (string | null | undefined)[] }[], shades = BLUE, steps = [20, 45, 80], label = 'Activity heatmap'): string {
   const offset = (new Date(`${days[0].date}T12:00:00`).getDay() + 6) % 7;
   const size = 15; const gap = 3;
-  const color = (v: number) => (v === 0 ? 'var(--gap)' : v < 20 ? '#10304a' : v < 45 ? '#155687' : v < 80 ? '#1e85d4' : '#7cc0f0');
+  const color = (v: number) => (v === 0 ? 'var(--gap)' : shades[steps.findIndex((t) => v < t)] ?? shades.at(-1));
   const weeks = Math.ceil((days.length + offset) / 7);
   const W = 26 + weeks * (size + gap); const H = 7 * (size + gap) + 18;
-  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Activity heatmap">`;
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${esc(label)}">`;
   ['Mon', 'Wed', 'Fri'].forEach((t, i) => { s += `<text x="0" y="${16 + i * 2 * (size + gap) + 11}" style="font-size:9px">${t}</text>`; });
   let month = '';
   days.forEach((d, i) => {
@@ -205,7 +209,7 @@ export function heatmap(days: { date: string; azm: number; workouts?: string }[]
     const x = 26 + c * (size + gap); const y = 16 + r * (size + gap);
     const m = fmtDate(d.date, { month: 'short' });
     if (m !== month && r < 3) { s += `<text x="${x}" y="9" style="font-size:9px">${m}</text>`; month = m; }
-    s += `<rect class="heat" x="${x}" y="${y}" width="${size}" height="${size}" rx="3.5" fill="${color(d.azm)}" data-tip="${esc(tipText(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' }), `Training load ${d.azm}`, d.workouts))}"/>`;
+    s += `<rect class="heat" x="${x}" y="${y}" width="${size}" height="${size}" rx="3.5" fill="${color(d.value)}" data-tip="${esc(tipText(fmtDate(d.date, { weekday: 'short', month: 'short', day: 'numeric' }), ...d.lines))}"/>`;
   });
   return `${s}</svg>`;
 }

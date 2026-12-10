@@ -1,14 +1,16 @@
 import Link from 'next/link';
+import { FeelForm, GymAsk, RunVerdict } from '@/components/CheckIn';
 import { PlanDay } from '@/components/PlanDay';
 import { Svg } from '@/components/Svg';
 import { bandColor, dur, hm, line, PHASE_COLORS, PHASE_NAMES, ring, roadChart, tipText } from '@/lib/charts';
 import { addDays, fmtDate, todayLocal } from '@/lib/dates';
-import { db } from '@/lib/db';
+import { db, getKv } from '@/lib/db';
 import { isConnected } from '@/lib/google';
 import { adaptPlan, fitnessSeries, peakWeekLoad, sevenDayLoad, vo2Estimate, weekStart } from '@/lib/metrics';
-import { planContext } from '@/lib/plan';
+import { runFeedback } from '@/lib/feedback';
+import { planContext, plannedOn } from '@/lib/plan';
 import { readiness, sessionDetail, sessionTitle, summarizeWeeks, tally } from '@/lib/planner';
-import { dailyLoad, dailyLog, dayViews, hrSamples, restingHeartRate, routePoints, runsSince } from '@/lib/queries';
+import { dailyLoad, dailyLog, dayViews, gymSessions, hrSamples, runFeel, restingHeartRate, routePoints, runsSince } from '@/lib/queries';
 import { nightMetrics } from '@/lib/sleep';
 import { effortName } from '@/lib/track';
 
@@ -35,7 +37,7 @@ export default function TodayPage() {
   const load = dailyLoad(d);
   const ctx = planContext(d, today, { recovery: day.recovery, sleepMinutes: day.sleep?.minutes ?? null });
   const { profile, race } = ctx;
-  const plan = adaptPlan(ctx.plan, today, dailyLog(d, ctx.plan[0]?.date ?? today), day.recovery, day.sleep?.minutes ?? null, ctx.loadPerKm, ctx.gymLoad);
+  const plan = adaptPlan(ctx.plan, today, dailyLog(d, ctx.plan[0]?.date ?? today), day.recovery, day.sleep?.minutes ?? null, ctx.loadPerKm, ctx.gymLoad, ctx.pain);
   const index = plan.findIndex((p) => p.date === today);
   const week = index >= 0 ? plan.slice(index, index + 7) : [];
   const session = index >= 0 ? plan[index] : null;
@@ -61,12 +63,19 @@ export default function TodayPage() {
   const raceForm = race ? fitness.at(-2) : null;
   const phase = session?.phase ?? weeks[current]?.phase ?? '';
   const nights = new Map(recent7.flatMap((x) => (x.sleep ? [[x.date, x.sleep] as const] : [])));
+  const gymAsk = gymSessions(d, addDays(today, -1)).filter((g) => g.auto).at(-1);
+  const lastRun = allRuns.filter((r) => r.localDate >= addDays(today, -1)).at(-1);
+  const verdict = lastRun ? runFeedback(lastRun, plannedOn(d, lastRun.localDate), ctx.paces, profile.maxHr) : null;
+  // Empty rings are the most common morning sight: say what is missing and when it usually arrives.
+  const missing = [!day.sleep && "last night's sleep", day.hrv == null && 'HRV', day.rhr == null && 'resting heart rate'].filter(Boolean).join(', ').replace(/, ([^,]*)$/, ' and $1');
+  const lastSync = getKv(d, 'last_sync_at');
+  const ringNote = day.recovery != null ? null : `${missing ? `Waiting for ${missing}. ${new Date().getHours() < 12 ? 'Google usually has them a few hours after you wake up, so sync again later.' : 'Still missing this late usually means the watch has not synced: open the Fitbit app on your phone, then sync here.'}` : 'Recovery needs 7 days of HRV and resting heart rate history.'}${lastSync ? ` Last sync ${new Date(lastSync).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}.` : ''}`;
   const sleep = day.sleep ? nightMetrics(day.sleep, nights, profile.sleepGoalMin, load, day.rhr ?? rhr) : null;
   return (
     <section>
       <div className="top">
         <div><span className="sub">{fmtDate(today, { weekday: 'long', month: 'long', day: 'numeric' })}</span><h1>Today</h1></div>
-        {race && daysToRace != null && <div className="sub"><b className="num" style={{ fontSize: 22, color: 'var(--text)' }}>{daysToRace}</b> days to {race.name}</div>}
+        {race && daysToRace != null && <Link className="sub racelink" href="/race" data-tip="Pacing, fuel and the race-week checklist"><b className="num" style={{ fontSize: 22, color: 'var(--text)' }}>{daysToRace}</b> days to {race.name} →</Link>}
       </div>
       {!profile.configured && (
         <div className="card setup">
@@ -79,7 +88,7 @@ export default function TodayPage() {
         </div>
       )}
       <div className="hero">
-        <div className="card" data-tip={sleep ? tipText('Sleep score', `Asleep ${Math.floor(sleep.minutes / 60)}h ${sleep.minutes % 60}m of ${Math.floor(sleep.need / 60)}h ${sleep.need % 60}m needed`, 'Details on the Sleep page') : undefined}><Svg html={`<div class="rings">${ring(sleep?.score ?? null, 100, 'var(--sleep)', 'Sleep')}${ring(day.recovery, 100, bandColor(day.recovery), 'Recovery', '%')}${ring(sevenDayLoad(load, today), peakWeekLoad(load, today), 'var(--load)', '7-day load')}</div>`} /></div>
+        <div className="card" data-tip={sleep ? tipText('Sleep score', `Asleep ${Math.floor(sleep.minutes / 60)}h ${sleep.minutes % 60}m of ${Math.floor(sleep.need / 60)}h ${sleep.need % 60}m needed`, 'Details on the Sleep page') : undefined}><Svg html={`<div class="rings">${ring(sleep?.score ?? null, 100, 'var(--sleep)', 'Sleep')}${ring(day.recovery, 100, bandColor(day.recovery), 'Recovery', '%')}${ring(sevenDayLoad(load, today), peakWeekLoad(load, today), 'var(--load)', '7-day load')}</div>`} />{ringNote && <p className="note ringnote">{ringNote}</p>}</div>
         <div className="card session">
           <div>
             <span className="pill">{session?.actual ? 'Done' : session?.changed ? 'Plan changed' : session?.overridden ? 'Your change' : 'Plan'}</span>
@@ -92,11 +101,18 @@ export default function TodayPage() {
             <p className="note">{session?.actual ? '' : session?.reason}{next ? ` Next: ${sessionTitle(next)} on ${fmtDate(next.date, { weekday: 'long' })}${sessionDetail(next) ? `, ${sessionDetail(next)}` : ''}.` : ''}</p>
           </div>
           <div>
-            <div className="statline"><span>HRV</span><b className="num">{day.hrv == null ? '–' : `${Math.round(day.hrv)} ms`}</b></div>
-            <div className="statline"><span>Resting HR</span><b className="num">{day.rhr == null ? '–' : `${day.rhr} bpm`}</b></div>
+            <div className="statline"><span>HRV</span><b className="num">{day.hrv == null ? <small className="pending">Not in yet</small> : `${Math.round(day.hrv)} ms`}</b></div>
+            <div className="statline"><span>Resting HR</span><b className="num">{day.rhr == null ? <small className="pending">Not in yet</small> : `${day.rhr} bpm`}</b></div>
           </div>
         </div>
       </div>
+      {(gymAsk || verdict) && (
+        <div className="card stack checkin">
+          <h2 className="caps"><span>Check-in</span><span>Answers shape the plan</span></h2>
+          {lastRun && verdict && <div className="ask"><Link className="rowlink" href={`/activity/${encodeURIComponent(lastRun.id)}`}><small>{lastRun.localDate === today ? 'Today' : 'Yesterday'}, {lastRun.km.toFixed(1)} km</small></Link><RunVerdict f={verdict} />{!runFeel(d, lastRun.id) && <FeelForm id={lastRun.id} feel={null} />}</div>}
+          {gymAsk && <GymAsk g={gymAsk} today={today} />}
+        </div>
+      )}
       <div className="grid g4 stack">
         <div className="card tile"><span className="caps">Longest run</span><span className="num">{longest.toFixed(1)} <small>km</small></span><div className="sub">Last 4 weeks</div></div>
         <div className="card tile"><span className="caps">Run volume</span><span className="num">{weekly.toFixed(1)} <small>km/week</small></span><div className="sub">Last 4 weeks</div></div>
@@ -117,7 +133,7 @@ export default function TodayPage() {
         </div>
       </div>
       <div className="card stack">
-        <h2 className="caps"><span>Next 7 days</span><Link href="/plan">Full plan</Link></h2>
+        <h2 className="caps"><span>Next 7 days</span><Link className="toplink" href="/plan">Full plan</Link></h2>
         <div className="week">{week.map((p) => <PlanDay key={p.date} s={p} today={today} />)}</div>
         {week.filter((p) => p.changed && p.date !== today).map((p) => <p key={p.date} className="note" style={{ marginTop: 10 }}>{fmtDate(p.date, { weekday: 'long' })}: {p.reason}</p>)}
       </div>

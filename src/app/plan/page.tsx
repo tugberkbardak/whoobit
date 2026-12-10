@@ -17,7 +17,7 @@ export default function PlanPage() {
   const day = dayViews(d, 1, today)[0];
   const ctx = planContext(d, today, { recovery: day.recovery, sleepMinutes: day.sleep?.minutes ?? null });
   const { race, paces, effort } = ctx;
-  const plan = adaptPlan(ctx.plan, today, dailyLog(d, ctx.plan[0]?.date ?? today), day.recovery, day.sleep?.minutes ?? null, ctx.loadPerKm, ctx.gymLoad);
+  const plan = adaptPlan(ctx.plan, today, dailyLog(d, ctx.plan[0]?.date ?? today), day.recovery, day.sleep?.minutes ?? null, ctx.loadPerKm, ctx.gymLoad, ctx.pain);
   const runs = runsSince(d, addDays(today, -60)).map((r) => ({ date: r.localDate, km: r.km }));
   const summary = new Map(summarizeWeeks(plan, runs, today, race?.name).map((w) => [w.start, w]));
   const weeks = new Map<string, typeof plan>();
@@ -27,7 +27,7 @@ export default function PlanPage() {
     <section>
       <div className="top">
         <div><span className="sub">{race ? `${fmtDate(race.date, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })} · ${race.km} km${race.goalSec ? '' : ' · finish comfortably'}` : 'No goal race set, so this is a general fitness block'}</span><h1>{race ? `Road to ${race.name}` : 'Training plan'}</h1></div>
-        <Link className="sub" href="/settings">Change goal or week</Link>
+        <div style={{ display: 'flex', gap: 8 }}>{race && <Link className="toplink" href="/race">Race day plan</Link>}<Link className="toplink" href="/settings">Change goal or week</Link></div>
       </div>
       <div className="grid g4">
         <div className="card tile" data-tip="Daniels easy pace, 65-74% of VDOT. Most of your running belongs here."><span className="caps">Easy</span><span className="num">{paces ? `${pace(paces.easy[0])}–${pace(paces.easy[1])}` : '–'} <small>/km</small></span></div>

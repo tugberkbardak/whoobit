@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 const ONE_HOUR = 3600000;
 
-export function SyncButton({ connected, lastSync }: { connected: boolean; lastSync: string | null }) {
+export function SyncButton({ connected, lastSync, endsAt }: { connected: boolean; lastSync: string | null; endsAt: number | null }) {
   const router = useRouter();
   const [state, setState] = useState<'idle' | 'running' | 'reconnect' | 'error'>('idle');
   const started = useRef(false);
@@ -28,7 +28,9 @@ export function SyncButton({ connected, lastSync }: { connected: boolean; lastSy
   return (
     <div className="syncwrap">
       {state === 'error' && <span role="alert">Sync failed</span>}
-      <button className="sync" disabled={state === 'running'} onClick={sync}>{state === 'running' ? 'Syncing…' : 'Sync'}</button>
+      {/* Reconnecting early resets Google's 7-day clock, so a sync never fails on the morning it matters. */}
+      {endsAt && endsAt - Date.now() < 36 * ONE_HOUR && <a className="signin" href="/api/auth/start" data-tip="Google signs you out 7 days after connecting while your Google app is in testing. Reconnect now to reset the clock.">Sign-in ends {endsAt < Date.now() + 12 * ONE_HOUR ? 'today' : 'tomorrow'} · Reconnect</a>}
+      <button className="sync" disabled={state === 'running'} aria-busy={state === 'running'} onClick={sync}>{state === 'running' ? 'Syncing…' : 'Sync'}</button>
     </div>
   );
 }

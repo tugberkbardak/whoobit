@@ -23,7 +23,7 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
   const rhrAvg = restingHeartRate(d, addDays(today, -30));
   const metrics = new Map(days.flatMap((x) => (x.sleep ? [[x.date, nightMetrics(x.sleep, nights, goal, load, x.rhr ?? rhrAvg)] as const] : [])));
   const month = days.slice(-30);
-  const picker = days.slice(-14).filter((x) => x.sleep);
+  const picker = days.slice(-14);
   const day = days.find((x) => x.date === picked && x.sleep) ?? [...days].reverse().find((x) => x.sleep);
   if (!day?.sleep) return <section><div className="top"><div><h1>Sleep</h1></div></div><p className="note">No sleep data yet. Sync after a night with your watch on.</p></section>;
   const night = day.sleep;
@@ -68,7 +68,13 @@ export default async function SleepPage({ searchParams }: { searchParams: Promis
         <div><span className="sub">{fmtDate(day.date, { weekday: 'long', month: 'long', day: 'numeric' })} · {clock(night.bedHour)} to {clock(night.wakeHour)}</span><h1>Sleep</h1></div>
       </div>
       <nav className="nights" aria-label="Nights">
-        {picker.map((x) => { const s = metrics.get(x.date)!.score; return <Link key={x.date} href={`/sleep?night=${x.date}`} aria-current={x.date === day.date ? 'page' : undefined} data-tip={tipText(fmtDate(x.date, { weekday: 'long', month: 'short', day: 'numeric' }), `Score ${s}`, `Asleep ${hm(x.sleep!.minutes)}`)}><small>{fmtDate(x.date, { weekday: 'short', day: 'numeric' })}</small><b className="num" style={{ color: bandColor(s) }}>{s}</b></Link>; })}
+        {picker.map((x) => {
+          const s = metrics.get(x.date)?.score;
+          const body = <><small>{fmtDate(x.date, { weekday: 'short' })}</small><span>{fmtDate(x.date, { day: 'numeric' })}</span><i style={s == null ? undefined : ({ '--c': bandColor(s) } as React.CSSProperties)} /><b className="num" style={s == null ? undefined : { color: bandColor(s) }}>{s ?? '–'}</b></>;
+          return s == null || !x.sleep
+            ? <span key={x.date} data-tip={tipText(fmtDate(x.date, { weekday: 'long', month: 'short', day: 'numeric' }), 'No sleep data')}>{body}</span>
+            : <Link key={x.date} href={`/sleep?night=${x.date}`} aria-current={x.date === day.date ? 'page' : undefined} data-tip={tipText(fmtDate(x.date, { weekday: 'long', month: 'short', day: 'numeric' }), `Score ${s}`, `Asleep ${hm(x.sleep.minutes)}`)}>{body}</Link>;
+        })}
       </nav>
       <div className="sleephero">
         <div className="card scorecard">

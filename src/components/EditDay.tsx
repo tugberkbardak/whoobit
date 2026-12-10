@@ -32,12 +32,12 @@ export function EditDay({ s, className, tip, children }: { s: Day; className: st
             <label>Session<select name="kind" defaultValue={s.kind}>{KINDS.map(([k, name]) => <option key={k} value={k}>{name}</option>)}</select></label>
             <label>Distance (km)<input name="km" type="number" min="0" max="60" step="0.5" defaultValue={s.km} /></label>
           </div>
-          <label style={{ marginTop: 12 }}>Name<input name="label" defaultValue={s.label} maxLength={60} /></label>
-          {tried && state.errors.length > 0 && <div className="warning" role="alert" style={{ marginTop: 12 }}>{state.errors.join(' ')}</div>}
-          <p className="note" style={{ marginTop: 12 }}>A changed day stays as you set it. The rest of the plan still adapts around it.</p>
+          <label>Name<input name="label" defaultValue={s.label} maxLength={60} /></label>
+          {tried && state.errors.length > 0 && <div className="warning" role="alert">{state.errors.join(' ')}</div>}
+          <p className="note">A changed day stays as you set it. The rest of the plan still adapts around it.</p>
           <div className="actions">
             {/* Save comes first in the DOM so Enter saves; order keeps it on the right. */}
-            <button className="primary" name="intent" value="save" disabled={pending} style={{ order: 3 }}>{pending ? 'Saving…' : 'Save'}</button>
+            <button className="primary" name="intent" value="save" disabled={pending} aria-busy={pending} style={{ order: 3 }}>{pending ? 'Saving…' : 'Save'}</button>
             {s.overridden && <button className="ghost" name="intent" value="reset" disabled={pending} style={{ order: 1 }}>Back to the plan</button>}
             <button type="button" className="ghost" onClick={() => dialog.current?.close()} style={{ order: 2 }}>Cancel</button>
           </div>

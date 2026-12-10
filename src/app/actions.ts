@@ -5,8 +5,8 @@ import { db, deleteKv, saveProfile } from '@/lib/db';
 import { refreshBestEfforts } from '@/lib/efforts';
 import { clientFromForm, saveClient } from '@/lib/google';
 import { PLAN_KINDS, setOverride } from '@/lib/plan';
-import { KIND_NAMES, profileFromForm } from '@/lib/profile';
-import { isGymActivity, setGymLabel } from '@/lib/queries';
+import { KIND_NAMES, PAIN_AREAS, profileFromForm } from '@/lib/profile';
+import { isGymActivity, isRunActivity, setGymLabel, setRunFeel } from '@/lib/queries';
 import type { PlanKind } from '@/lib/types';
 
 // Server actions are plain POST endpoints, so every field is validated here. proxy.ts limits callers to localhost.
@@ -58,4 +58,15 @@ export async function saveGoogleClient(_: FormState, form: FormData): Promise<Fo
   deleteKv(db(), 'google_tokens'); // A sign-in belongs to the old client, so connect again with the new one.
   revalidatePath('/', 'layout');
   return { ok: true, errors: [] };
+}
+
+// How a run felt and where it hurt. Pain in the last 3 days turns hard runs easy (metrics.adjustSession).
+export async function saveRunFeel(form: FormData): Promise<void> {
+  const id = String(form.get('id') ?? '');
+  const feel = Number(form.get('feel'));
+  const date = isRunActivity(db(), id);
+  if (!date || !Number.isInteger(feel) || feel < 1 || feel > 5) return;
+  const pain = form.getAll('pain').map(String).filter((p) => PAIN_AREAS.includes(p));
+  setRunFeel(db(), id, date, { feel, pain });
+  revalidatePath('/', 'layout');
 }

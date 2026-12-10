@@ -20,7 +20,7 @@ export function GoogleClientForm({ saved }: { saved: boolean }) {
       </div>
       {state.errors.length > 0 && <div className="warning stack" role="alert">{state.errors.map((e) => <div key={e}>{e}</div>)}</div>}
       {state.ok && !pending && <p className="saved stack" role="status">Saved. Now connect your account in step 3.</p>}
-      <div className="actions"><button className="primary" disabled={pending}>{pending ? 'Saving…' : saved ? 'Replace key' : 'Save key'}</button></div>
+      <div className="actions"><button className="primary" disabled={pending} aria-busy={pending}>{pending ? 'Saving…' : saved ? 'Replace key' : 'Save key'}</button></div>
     </form>
   );
 }

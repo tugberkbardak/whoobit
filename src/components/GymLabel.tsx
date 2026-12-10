@@ -8,7 +8,7 @@ export function GymLabel({ id, label, auto }: { id: string; label: string; auto:
   return (
     <form action={saveGymLabel} className="gymlabel">
       <input type="hidden" name="id" value={id} />
-      <select name="label" aria-label="What this session trained" defaultValue={auto ? '' : label} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
+      <select className="sm" name="label" aria-label="What this session trained" defaultValue={auto ? '' : label} onChange={(e) => e.currentTarget.form?.requestSubmit()}>
         <option value="">{label} (auto)</option>
         {options.map((o) => <option key={o} value={o}>{o}</option>)}
       </select>

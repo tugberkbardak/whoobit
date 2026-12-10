@@ -24,7 +24,7 @@ export default function TrainingPage() {
   const today = todayLocal();
   const load = dailyLoad(d);
   const workouts = dailyWorkouts(d);
-  const days = Array.from({ length: 365 }, (_, i) => { const date = addDays(today, i - 364); return { date, azm: load[date] ?? 0, workouts: workouts[date] }; });
+  const days = Array.from({ length: 365 }, (_, i) => { const date = addDays(today, i - 364); const azm = load[date] ?? 0; return { date, value: azm, lines: [`Training load ${azm}`, workouts[date]] }; });
   const sports = sportTotals(d, addDays(today, -364));
   const max = sports[0]?.hours ?? 1;
   const activities = recentActivities(d, 30);

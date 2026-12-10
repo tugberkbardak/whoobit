@@ -1,10 +1,10 @@
-import { addDays } from './dates';
+import { addDays, fmtDate } from './dates';
 import { getProfile, type DB } from './db';
 import { gymLoad } from './gym';
 import { adjustSession, weekStart } from './metrics';
 import { buildPlan, type Override } from './planner';
 import { isLegs } from './profile';
-import { gymSessions } from './queries';
+import { gymSessions, recentPain } from './queries';
 import type { PlanKind, PlanSession } from './types';
 import { predictTime, riegel, trainingPaces, vdot } from './vdot';
 
@@ -65,19 +65,31 @@ export function planContext(d: DB, today: string, body: { recovery: number | nul
   const racePace = race?.goalSec ? race.goalSec / race.km : estimate ? estimate[1] / race!.km : null;
   const { loadPerKm, gymLoad } = loadRates(d, today);
   const legsYesterday = gymSessions(d, addDays(today, -3)).some((g) => g.date === addDays(today, -1) && isLegs(g.label));
+  const hurt = recentPain(d, today);
+  const pain = hurt ? `${hurt.areas.join(' and ').toLowerCase()} pain on ${fmtDate(hurt.date, { weekday: 'long' })}` : null;
   const future = buildPlan({ today, profile, runs, history, overrides: planOverrides(d), paces, racePace, loadPerKm, gymLoad });
   const insert = d.prepare('INSERT INTO plan_history VALUES (@date, @kind, @label, @km, @expectedLoad, @gym, @detail, @phase, @buildKm)');
   d.transaction(() => {
     d.prepare('DELETE FROM plan_history WHERE date >= ?').run(today);
     future.forEach((s) => {
-      const a = s.date === today ? adjustSession(s, body.recovery, body.sleepMinutes, loadPerKm, gymLoad, legsYesterday) : s;
+      const a = s.date === today ? adjustSession(s, body.recovery, body.sleepMinutes, loadPerKm, gymLoad, legsYesterday, pain) : s;
       insert.run({ date: s.date, kind: a.kind, label: a.label, km: a.km, expectedLoad: a.expectedLoad, gym: a.gym ?? null, detail: a.detail ?? '', phase: s.phase ?? '', buildKm: s.buildKm ?? null });
     });
   })();
   const lastRace = history.filter((h) => h.kind === 'race' && h.date < today).at(-1);
   const from = weekStart(lastRace && lastRace.date >= addDays(today, -28) ? lastRace.date : addDays(today, -14));
   const past = history.filter((h) => h.date >= from && h.date < today);
-  return { profile, race, plan: [...past, ...future], future, effort, paces, estimate, racePace, loadPerKm, gymLoad, lastRace };
+  return { profile, race, plan: [...past, ...future], future, effort, paces, estimate, racePace, loadPerKm, gymLoad, lastRace, pain };
 }
 
 export const PLAN_KINDS: PlanKind[] = ['rest', 'easy', 'steady', 'long', 'race'];
+
+// Today's training paces without rebuilding the plan, for pages that only read.
+export function currentPaces(d: DB, today: string) {
+  const effort = fitnessEffort(d, today, getProfile(d).race?.km);
+  return effort ? trainingPaces(effort.vdot) : null;
+}
+
+export function plannedOn(d: DB, date: string): { kind: PlanKind; km: number } | null {
+  return (d.prepare('SELECT kind, km FROM plan_history WHERE date = ?').get(date) as { kind: PlanKind; km: number } | undefined) ?? null;
+}

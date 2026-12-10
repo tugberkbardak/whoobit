@@ -5,6 +5,7 @@ import { bars, dur, hm, line, pace, RANK, routeThumb, smooth, tipText, ZONE_COLO
 import { fmtDate, todayLocal } from '@/lib/dates';
 import { db, getProfile } from '@/lib/db';
 import { rankedEfforts } from '@/lib/efforts';
+import { easyCap } from '@/lib/feedback';
 import { areas, buckets, weeklyKm } from '@/lib/metrics';
 import { runRoutes, runZones, runsSince } from '@/lib/queries';
 import { BEST_EFFORTS, effortName } from '@/lib/track';
@@ -52,8 +53,8 @@ export default function RunsPage() {
 
   // Efficiency factor (Friel): meters per minute for each heartbeat. Rising at the same effort means aerobic fitness is growing.
   // Only easy runs (average under 80% of max heart rate) are compared, since hard runs push the ratio around.
-  const easyCap = Math.round(maxHr * 0.8);
-  const efRuns = [...runs].reverse().filter((r) => r.avgHr && r.km >= 3).map((r) => ({ r, ef: (r.km * 1000) / (r.activeSec / 60) / r.avgHr!, easy: r.avgHr! < easyCap }));
+  const cap = easyCap(maxHr);
+  const efRuns = [...runs].reverse().filter((r) => r.avgHr && r.km >= 3).map((r) => ({ r, ef: (r.km * 1000) / (r.activeSec / 60) / r.avgHr!, easy: r.avgHr! < cap }));
   const easyTrend = smooth(efRuns.map((x) => (x.easy ? x.ef : null)), 6);
   const efPoints = efRuns.map((x, i) => ({ date: x.r.localDate, easy: x.easy ? Math.round(x.ef * 1000) / 1000 : null, hard: x.easy ? null : Math.round(x.ef * 1000) / 1000, trend: easyTrend[i] == null ? null : Math.round(easyTrend[i]! * 1000) / 1000, tipRun: x.r }));
 
@@ -104,7 +105,7 @@ export default function RunsPage() {
           <Svg html={line(efPoints, { label: 'Efficiency factor per run', series: [{ key: 'hard', color: '#525252', width: 0, dots: true }, { key: 'easy', color: 'var(--act)', width: 0, dots: true }, { key: 'trend', color: 'var(--act)', width: 2.4 }], format: (v) => v.toFixed(2),
             xLabels: efPoints.length ? [[0, fmtDate(efPoints[0].date)], [efPoints.length - 1, fmtDate(efPoints.at(-1)!.date)]] : [],
             tip: (p) => { const r = p.tipRun as (typeof runs)[number]; return tipText(day(r.localDate), `${r.km.toFixed(1)} km at ${pace(r.activeSec / r.km)}/km`, `Heart rate ${r.avgHr}`, `Efficiency ${Number(p.easy ?? p.hard).toFixed(2)}`, p.easy == null ? 'Harder run, not in the trend' : null); } })} />
-          <div className="legend"><span><i style={{ background: 'var(--act)' }} />Easy runs, under {easyCap} bpm</span><span><i style={{ background: '#525252' }} />Harder runs</span><span>Line: average of the last 6 easy runs</span></div>
+          <div className="legend"><span><i style={{ background: 'var(--act)' }} />Easy runs, under {cap} bpm</span><span><i style={{ background: '#525252' }} />Harder runs</span><span>Line: average of the last 6 easy runs</span></div>
         </div>
         <div className="card">
           <h2 className="caps"><span>By month</span></h2>

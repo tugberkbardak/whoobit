@@ -3,7 +3,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { getKv, openDb, setKv } from './db';
-import { accessToken, clientConfig, clientFromForm, hasClient, ReconnectError, saveClient } from './google';
+import { accessToken, clientConfig, clientFromForm, hasClient, ReconnectError, saveClient, signInEndsAt } from './google';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -45,5 +45,15 @@ describe('Google client from the setup page', () => {
     expect(clientConfig(file)).toEqual({ client_id: 'id.apps.googleusercontent.com', client_secret: 'secret-1234' });
     expect(fs.statSync(file).mode & 0o777).toBe(0o600);
     fs.rmSync(path.dirname(path.dirname(file)), { recursive: true });
+  });
+});
+
+describe('signInEndsAt', () => {
+  it('is 7 days after connecting, unknown for older sign-ins', () => {
+    const d = openDb(':memory:');
+    setKv(d, 'google_tokens', JSON.stringify({ access: 'a', refresh: 'r', expires: 0 }));
+    expect(signInEndsAt(d)).toBeNull();
+    setKv(d, 'google_tokens', JSON.stringify({ access: 'a', refresh: 'r', expires: 0, connectedAt: 1000 }));
+    expect(signInEndsAt(d)).toBe(1000 + 7 * 86400000);
   });
 });

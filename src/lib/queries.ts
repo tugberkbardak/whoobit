@@ -2,6 +2,7 @@ import { addDays } from './dates';
 import type { DB } from './db';
 import { GYM_SQL, gymLoad, labelSessions } from './gym';
 import { recoveryScore } from './metrics';
+import { weekday } from './profile';
 import type { Activity, DayLog, DayView, HrSample, RoutePoint, SleepNight } from './types';
 
 type ActivityRow = Omit<Activity, 'splits' | 'zones' | 'hasGps' | 'duplicate'> & { hasGps: number; splitsJson: string; zonesJson: string };
@@ -43,7 +44,13 @@ export function gymSessions(d: DB, since = ''): GymSession[] {
     WHERE duplicate = 0 AND type IN (${GYM_SQL}) AND local_date >= ? ORDER BY start_utc`).all(since) as Omit<GymSession, 'label' | 'auto' | 'load'>[];
   const planned = d.prepare('SELECT date, gym FROM plan_history WHERE gym IS NOT NULL AND date >= ?').all(since && addDays(since, -2)) as { date: string; gym: string }[];
   const manual = d.prepare('SELECT activity_id id, label FROM gym_labels').all() as { id: string; label: string }[];
-  return labelSessions(rows, Object.fromEntries(planned.map((p) => [p.date, p.gym])), Object.fromEntries(manual.map((m) => [m.id, m.label])))
+  const plan: Record<string, string> = Object.fromEntries(planned.map((p) => [p.date, p.gym]));
+  // Days before the plan was first stored have no history; the gym week in Settings stands in for them.
+  // This assumes today's gym week also held back then. A dated gym week would fix that for people who change splits often.
+  const first = (d.prepare('SELECT MIN(date) v FROM plan_history').get() as { v: string | null }).v ?? '9999';
+  const week = (JSON.parse((d.prepare("SELECT value FROM kv WHERE key = 'profile'").get() as { value: string } | undefined)?.value ?? '{}').gym ?? []) as (string | null)[];
+  rows.forEach((r) => [0, 1, 2].forEach((k) => { const day = addDays(r.date, -k); if (day < first && week[weekday(day)]) plan[day] = week[weekday(day)]!; }));
+  return labelSessions(rows, plan, Object.fromEntries(manual.map((m) => [m.id, m.label])))
     .map((s) => ({ ...s, load: gymLoad(s.minutes, s.azm, s.label) }));
 }
 
@@ -151,4 +158,22 @@ export function runZones(d: DB, hrMax: number, types = "'RUNNING'"): Record<stri
   const out: Record<string, number[]> = {};
   rows.forEach((r) => { (out[r.id] ??= [0, 0, 0, 0, 0])[r.zone] = r.sec; });
   return out;
+}
+
+export const isRunActivity = (d: DB, id: string) => (d.prepare("SELECT local_date date FROM activities WHERE id = ? AND type = 'RUNNING'").get(id) as { date: string } | undefined)?.date ?? null;
+
+export type RunFeel = { feel: number; pain: string[] };
+export function runFeel(d: DB, id: string): RunFeel | null {
+  const row = d.prepare('SELECT feel, pain FROM run_feel WHERE activity_id = ?').get(id) as { feel: number; pain: string } | undefined;
+  return row ? { feel: row.feel, pain: row.pain ? row.pain.split(',') : [] } : null;
+}
+
+export function setRunFeel(d: DB, id: string, date: string, f: RunFeel): void {
+  d.prepare('INSERT OR REPLACE INTO run_feel VALUES (?, ?, ?, ?)').run(id, date, f.feel, f.pain.join(','));
+}
+
+// The latest pain logged in the 3 days up to today, which keeps hard running off the plan.
+export function recentPain(d: DB, today: string): { date: string; areas: string[] } | null {
+  const row = d.prepare("SELECT date, pain FROM run_feel WHERE pain != '' AND date >= ? AND date <= ? ORDER BY date DESC LIMIT 1").get(addDays(today, -2), today) as { date: string; pain: string } | undefined;
+  return row ? { date: row.date, areas: row.pain.split(',') } : null;
 }

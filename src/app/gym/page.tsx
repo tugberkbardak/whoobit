@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { GymLabel } from '@/components/GymLabel';
 import { SportIcon } from '@/components/SportIcon';
 import { Svg } from '@/components/Svg';
-import { bars, hm, stackedBars, tipText, ZONE_COLORS } from '@/lib/charts';
+import { bars, heatmap, hm, ORANGE, stackedBars, tipText, ZONE_COLORS } from '@/lib/charts';
 import { addDays, fmtDate, todayLocal } from '@/lib/dates';
 import { db, getProfile } from '@/lib/db';
 import { GYM_SQL, plainLabel } from '@/lib/gym';
@@ -47,9 +47,13 @@ export default function GymPage() {
     return { label: fmtDate(start), values: [gm, rm], tip: tipText(`Week of ${fmtDate(start)}`, `Gym ${hm(gm)}, ${g.length} session${g.length === 1 ? '' : 's'}`, `Running ${hm(rm)}, ${sum(r.map((x) => x.km)).toFixed(1)} km`) };
   });
 
-  const gridWeeks = Array.from({ length: 8 }, (_, i) => addDays(monday, (i - 7) * 7));
+  const gridWeeks = Array.from({ length: 8 }, (_, i) => addDays(monday, -i * 7));
   const byDate = new Map<string, typeof sessions>();
   sessions.forEach((s) => byDate.set(s.date, [...(byDate.get(s.date) ?? []), s]));
+  const year = Array.from({ length: 365 }, (_, i) => {
+    const date = addDays(today, i - 364); const done = byDate.get(date) ?? []; const min = sum(done.map((s) => s.minutes));
+    return { date, value: Math.round(min), lines: done.length ? [done.map((s) => s.label).join(' + '), hm(min)] : ['No gym'] };
+  });
 
   const list = between(first, today).reverse();
   const recent = between(addDays(today, -55), today);
@@ -63,7 +67,7 @@ export default function GymPage() {
     <section>
       <div className="top">
         <div><span className="sub">{sessions.length ? `Every session since ${fmtDate(sessions[0].date, { month: 'long', day: 'numeric', year: 'numeric' })}` : 'Strength training from your watch'}</span><h1>Gym</h1></div>
-        <Link className="sub" href="/settings">Change gym week</Link>
+        <Link className="toplink" href="/settings">Change gym week</Link>
       </div>
       {!sessions.length && <div className="card"><p className="note">No gym sessions yet. Log strength training on your watch, and set your gym week in Settings.</p></div>}
       <div className="grid g4">
@@ -72,6 +76,7 @@ export default function GymPage() {
         <div className="card tile"><span className="caps">Average session</span><span className="num">{sessions.length ? Math.round(sum(sessions.map((s) => s.minutes)) / sessions.length) : '–'} <small>min</small></span><span className="sub">{withHr.length ? `${Math.round(sum(withHr.map((s) => s.avgHr!)) / withHr.length)} bpm average` : ' '}</span></div>
         <div className="card tile" data-tip={tipText('Gym share', `Last 4 weeks: gym ${hm(gymMin)}, running ${hm(runMin)}.`)}><span className="caps">Gym share of training</span><span className="num">{gymMin + runMin ? Math.round((gymMin / (gymMin + runMin)) * 100) : '–'}<small>%</small></span><span className="sub">Gym and running time, 4 weeks</span></div>
       </div>
+      <div className="card stack"><h2 className="caps"><span>Every day</span><span>Gym minutes, last 12 months</span></h2><Svg html={heatmap(year, ORANGE, [30, 50, 75], 'Gym days heatmap')} /></div>
       <div className="card stack">
         <h2 className="caps"><span>Gym and running, minutes per week</span><span>Last 12 weeks</span></h2>
         <div className="widechart"><Svg html={stackedBars(weekly, ['var(--gym)', 'var(--load)'], 'Gym and running minutes per week', 900, 220)} /></div>
@@ -81,21 +86,27 @@ export default function GymPage() {
         <div className="card">
           <h2 className="caps"><span>Planned and done</span><span>Last 8 weeks</span></h2>
           <div className="gymgrid" role="table" aria-label="Gym days planned and done">
-            <span />{WEEKDAYS.map((w) => <span key={w} className="hd">{w.slice(0, 3)}</span>)}
-            {gridWeeks.map((start) => [
-              <span key={`w${start}`} className="wk">{fmtDate(start)}</span>,
-              ...Array.from({ length: 7 }, (_, i) => {
-                const date = addDays(start, i);
-                const done = byDate.get(date);
-                const plan = plannedOn(date);
-                const state = done ? (plan ? 'done' : 'extra') : plan ? (date < today ? 'missed' : 'planned') : date > today ? 'future' : '';
-                const label = done ? done.map((s) => s.label).join(' + ') : plan;
-                const tip = tipText(day(date), done ? `${label}, ${hm(sum(done.map((s) => s.minutes)))}` : plan ? `${plan} planned${date < today ? ', missed' : ''}` : 'No gym', done && !plan ? 'Not on the plan' : null);
-                return <span key={date} className={`gc ${state} ${date === today ? 'today' : ''}`} data-tip={tip}>{label ? short(label) : ''}</span>;
-              }),
-            ])}
+            <span />{WEEKDAYS.map((w) => <span key={w} className="hd">{w.slice(0, 3)}</span>)}<span className="hd">Done</span>
+            {gridWeeks.map((start) => {
+              const dates = Array.from({ length: 7 }, (_, i) => addDays(start, i));
+              const planned = dates.filter(plannedOn).length;
+              const doneDays = dates.filter((x) => byDate.has(x)).length;
+              const met = planned > 0 && dates.every((x) => !plannedOn(x) || byDate.has(x));
+              return [
+                <span key={`w${start}`} className="wk">{start === monday ? 'This week' : fmtDate(start)}</span>,
+                ...dates.map((date) => {
+                  const done = byDate.get(date);
+                  const plan = plannedOn(date);
+                  const state = done ? 'done' : plan ? (date < today ? 'missed' : 'planned') : '';
+                  const label = done ? done.map((s) => s.label).join(' + ') : plan;
+                  const tip = tipText(day(date), done ? `${label}, ${hm(sum(done.map((s) => s.minutes)))}` : plan ? `${plan} planned${date < today ? ', missed' : ''}` : 'No gym', done && !plan ? 'Not on the plan' : null);
+                  return <span key={date} className={`gc ${state} ${date === today ? 'today' : ''}`} data-tip={tip}>{label ? short(label) : ''}</span>;
+                }),
+                <span key={`s${start}`} className={`score num ${met ? 'met' : ''}`} data-tip={tipText(`Week of ${fmtDate(start)}`, `${doneDays} gym day${doneDays === 1 ? '' : 's'}, ${planned} planned`)}>{doneDays}{planned > 0 && <small>/{planned}</small>}{met ? ' ✓' : ''}</span>,
+              ];
+            })}
           </div>
-          <div className="legend"><span><i style={{ background: 'var(--gym)' }} />Done</span><span><i style={{ background: 'rgba(240,145,90,.35)' }} />Extra day</span><span><i style={{ boxShadow: 'inset 0 0 0 1.5px var(--low)' }} />Missed</span><span><i style={{ boxShadow: 'inset 0 0 0 1.5px var(--muted)' }} />Planned</span></div>
+          <div className="legend"><span><i style={{ background: 'var(--gym)' }} />Done</span><span><i style={{ boxShadow: 'inset 0 0 0 1.5px var(--low)' }} />Missed</span><span><i style={{ outline: '1.5px dashed var(--muted)', outlineOffset: -1.5 }} />Planned</span></div>
         </div>
         <div className="card">
           <h2 className="caps"><span>Split</span><span>Minutes, last 8 weeks</span></h2>

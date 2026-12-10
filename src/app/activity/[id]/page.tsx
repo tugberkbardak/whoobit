@@ -1,15 +1,18 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { FeelForm, RunVerdict } from '@/components/CheckIn';
 import { RouteMap } from '@/components/RouteMap';
 import { RunAnalysis, ZoneBar } from '@/components/RunAnalysis';
 import { Timeline } from '@/components/Timeline';
 import { dur, pace, RANK, tipText } from '@/lib/charts';
-import { fmtDate } from '@/lib/dates';
+import { fmtDate, todayLocal } from '@/lib/dates';
 import { db, getProfile } from '@/lib/db';
 import { rankedEfforts } from '@/lib/efforts';
+import { runFeedback } from '@/lib/feedback';
 import { zoneSeconds } from '@/lib/metrics';
+import { currentPaces, plannedOn } from '@/lib/plan';
 import { buildTimeline } from '@/lib/parse';
-import { activityById, hrSamples, routePoints } from '@/lib/queries';
+import { activityById, hrSamples, routePoints, runFeel } from '@/lib/queries';
 import { buildTrack, climb, effortName, kmSplits, segmentStats, thinTrack } from '@/lib/track';
 
 export const dynamic = 'force-dynamic';
@@ -56,6 +59,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
     ['Load', `${activity.azm}`, 'AZM', activity.calories ? `${Math.round(activity.calories)} kcal` : undefined],
   ];
   const tiles = isRun ? runTiles : otherTiles;
+  const feedback = isRun ? runFeedback(activity, plannedOn(d, activity.localDate), currentPaces(d, todayLocal()), maxHr) : null;
   return (
     <section>
       {isRun ? <Link className="back" href="/runs">← Runs</Link> : <Link className="back" href="/training">← Training</Link>}
@@ -65,6 +69,7 @@ export default async function ActivityPage({ params }: { params: Promise<{ id: s
       <div className="grid g4">
         {tiles.map(([label, value, unit, sub]) => <div className="card tile" key={label}><span className="caps">{label}</span><span className="num">{value} {unit && <small>{unit}</small>}</span>{sub && <div className="sub">{sub}</div>}</div>)}
       </div>
+      {isRun && <div className="card stack verdictcard">{feedback && <RunVerdict f={feedback} />}<FeelForm id={activity.id} feel={runFeel(d, activity.id)} /></div>}
       <div className={`grid stack${coords.length ? ' g53' : ''}`}>
         {coords.length > 0 && <div className="card"><h2 className="caps"><span>Route</span></h2><RouteMap points={coords} /></div>}
         <div className="card">
